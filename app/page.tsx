@@ -4,16 +4,8 @@ import { Button } from "@/components/ui/button";
 export default function Home() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center bg-background font-sans">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 sm:items-start">
-        <Image
-          className="h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
+      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-6 sm:items-start sm:px-16">
+        <div className="flex w-full flex-col items-center gap-6 text-center sm:items-start sm:text-left">
           <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-foreground">
             To get started, edit the{" "}
             <code className="rounded bg-accent px-1.5 py-0.5 font-mono text-[0.9em] text-accent-foreground">

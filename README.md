@@ -38,6 +38,8 @@ The light theme is defined in `app/globals.css`:
 
 Use semantic classes such as `bg-background`, `text-foreground`, `bg-primary`, and `bg-accent` so components inherit the theme. The exact brand colours are also available as `bg-brand-plum`, `bg-brand-coral`, and `bg-brand-ivory` (and other Tailwind colour utilities). Coral accents use a deeper plum for readable text. The theme stays light regardless of the system colour preference.
 
+The shared header is in `components/site-header.tsx` and uses the supplied full logo at `public/branding/sharemyfantasy-logo.png`. The browser and Apple icons are in `app/favicon.ico`, `app/icon.png`, and `app/apple-icon.png`; Next.js generates their metadata automatically.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
