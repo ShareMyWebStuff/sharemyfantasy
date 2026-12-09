@@ -97,6 +97,11 @@ model MemberProfile {
   user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   username         String            @db.VarChar(24)
   usernameKey      String            @unique @db.VarChar(24)
+  aboutMe          String            @default("") @db.VarChar(500)
+  generalArea      String            @default("") @db.VarChar(80)
+  pronouns         String            @default("") @db.VarChar(40)
+  hereFor          String[]          @default([])
+  howToStart       String[]          @default([])
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   invitationDrafts InvitationDraft[]
@@ -104,6 +109,7 @@ model MemberProfile {
   // The migration also CHECKs the format and usernameKey = lower(username).
   // Keep those checks when creating future migrations: they enforce the
   // case-insensitive uniqueness invariant for every database writer.
+  // Profile details remain owner-only; publicMemberSelect exposes id/username.
   @@map("member_profile")
 }
 

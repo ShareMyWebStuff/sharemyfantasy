@@ -333,10 +333,42 @@ The member pages use one shared navbar: the brand opens `/dashboard`, followed b
 | `/account` | Legacy redirect to `/dashboard`, whose normal access checks still apply. |
 | `/messages` | Messages heading only. |
 | `/chat-rooms` | Chat rooms heading only. |
-| `/profile` | My profile heading, own public username and initials, sign-out, and the existing secondary business/Admin area links where available. |
+| `/profile` | Own username/initials, owner-only profile details, editing, sign-out, and the existing secondary business/Admin area links where available. |
 
 All four member destinations call `requireEligibleMember()` themselves. Invitation pages and server actions retain the same guard and owner-scoped data access. The shared navbar reads only the public username for initials; it is not an authorization boundary. No email address, Google name/photo or age-verification details become member identity. The `(member)` directory is a Next.js route group and adds no URL prefix. This ticket adds no database migration.
 
-To check locally with the existing database and Sandbox configuration, sign in normally and complete username/age onboarding. Confirm `/dashboard` is the landing page and `/account` forwards there. Visit each navbar destination; create a draft, return through Dashboard, continue editing, save, delete the final draft, and check **Create your first invitation** returns. **My profile** provides sign-out. Business sign-in with `next=/business` continues its separate application journey. Messages, chat functionality and profile editing are outside this ticket.
+To check locally with the existing database and Sandbox configuration, sign in normally and complete username/age onboarding. Confirm `/dashboard` is the landing page and `/account` forwards there. Visit each navbar destination; create a draft, return through Dashboard, continue editing, save, delete the final draft, and check **Create your first invitation** returns. **My profile** provides sign-out. Business sign-in with `next=/business` continues its separate application journey. Messages and chat functionality remain outside this ticket; editable profile details are described below.
 
 Verified for the member interface: **88 unit tests and 55 PostgreSQL integration checks passed**, plus ESLint, TypeScript and the production build. Browser checks passed desktop and 320px layouts with a maximum-length username, normal email-code/username/age onboarding to `/dashboard`, the `/account` redirect, all member links and invitation screens, final-draft deletion and dashboard refresh, private HTML/RSC identity checks, and direct guest/missing-username/no-age/non-GB requests on every new protected page. An isolated business sign-in return and separate public/business/Admin headers also passed. Provider responses used test fixtures; real Google consent, public email delivery and the hosted Didit journey still need deployment verification. No schema migration was added.
+
+## Editable owner-only profile details
+
+`/profile` remains the signed-in member's own profile, with the existing public username and initials. **Add profile details** or **Edit profile** opens `/profile/edit`. The new introduction and details are private in this release, with the message **Only you can see these profile details for now.** This privacy statement applies to the new details; the username retains its existing public identity treatment. Sign-out and the existing account-area links remain available.
+
+All five editable fields are optional:
+
+| Field | Limit |
+| --- | --- |
+| About me | 500 characters of plain text. |
+| General area | 80 characters of manually entered plain text; a town or region is enough. |
+| Pronouns | 40 characters of plain text. |
+| What I'm here for | Up to three: Conversation, Friendship, Dating, Exploring an interest, Finding people to attend events with. |
+| How I like to start | Up to two: Chat here first, Meet for a coffee or drink, Meet at a social event, Decide together. |
+
+The username is read-only in the editor. **Save changes** trims and validates the five allowed fields on the server, saves to the existing MemberProfile, and returns to `/profile` with feedback. Validation errors retain entered form values. **Cancel** makes no database write. Blank text and unchecked groups clear earlier values, and an entirely blank save returns the view to **Add profile details**. Empty fields/sections are omitted from the saved view. Text is rendered as text, including anything that looks like HTML.
+
+The profile view, editor and save action each call `requireEligibleMember()`. The action derives the member ID from the current guard result; posted IDs, usernames, account roles and other extra fields are never used for ownership or updates. A member who loses eligibility after opening the editor cannot save. Explicit owner-only selectors return just the five new fields. `publicMemberSelect` and the public identity DTO remain exactly `id` and `username`; navigation, invitation summaries and business pages do not gain these details. No profile text is logged or put in a shared cache. General area is never populated from age verification and is not used for age or country eligibility.
+
+The additive `20261209200000_private_profile_details` migration adds empty text/array defaults to existing MemberProfile records, so username-only members can immediately view and edit after migration. It preserves prior identities, roles, sessions, business memberships, age checks and invitation drafts. Database constraints back up text lengths, choice vocabularies and selection limits. Apply it without resetting the database:
+
+```powershell
+npm run db:deploy
+npm run db:generate
+npm run dev
+```
+
+Open `/profile` as an eligible member. Add details, save and refresh, then edit and cancel a change. Save a cleared field, then clear all fields and selections to check the initial state returns. Repeat with a second member to confirm their view and saves remain separate. Only `/profile` and `/profile/edit` are provided: photos, discovery, public profile URLs, partner linking and messaging are outside this feature.
+
+Run the normal unit/integration/typecheck/lint/build commands. `npm run test:integration` includes fresh migration deployment, migration status and schema drift in a disposable database. `node scripts/check-profile-migration.mjs` separately checks a populated database upgraded from the four earlier migrations, including the new empty defaults and preservation of all existing records. These checks never migrate or reset the working database.
+
+Verified for editable profiles: **94 unit tests and 62 PostgreSQL integration checks passed**, together with fresh migration deployment/status/drift, the populated profile-upgrade preservation check, ESLint, TypeScript and the production build. Browser checks passed save/refresh/reopen, prepopulation, Cancel, field/all clearing, input limits and error-value preservation, keyboard use, desktop/320px layout, plaintext rendering, two-member forged-ID isolation, private-data exclusion from other surfaces, and an expired-after-opening editor save rejected without changing its stored content or timestamp. Browser authentication/age responses used fixtures; deployed Google/email delivery and the Didit journey still need environment verification. The working database was not migrated or reset during these checks.

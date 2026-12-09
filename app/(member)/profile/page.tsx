@@ -1,32 +1,70 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import { AccountAreaNavigation } from "@/components/account-area-navigation";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { MemberAvatar } from "@/components/member/member-avatar";
 import { MemberPage } from "@/components/member/member-page";
 import { requireEligibleMember } from "@/lib/members";
+import { Button } from "@/components/ui/button";
+import { createProfileRepository } from "@/lib/profiles/repository";
+import { HERE_FOR_OPTIONS, HOW_TO_START_OPTIONS } from "@/lib/profiles/validation";
+import styles from "@/components/profiles/profile.module.css";
 
 export const metadata: Metadata = { title: "My profile | ShareMyFantasy", robots: { index: false, follow: false } };
 
-async function ProfileContent() {
+async function ProfileContent({ searchParams }: { searchParams: Promise<{ saved?: string | string[] }> }) {
   const { member } = await requireEligibleMember();
+  const details = await createProfileRepository().getOwnProfile(member.id);
+  if (!details) notFound();
+  const { saved } = await searchParams;
+  const hasDetails = Boolean(details.aboutMe || details.generalArea || details.pronouns || details.hereFor.length || details.howToStart.length);
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">My profile</h1>
-      <section aria-label="Your public profile" className="mt-8 rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <div className="flex items-center gap-4">
+      <h1 className={styles.pageHeading}>My profile</h1>
+      {saved === "1" ? <p role="status" className="mt-4 text-sm font-medium">Profile details saved.</p> : null}
+      <section aria-label="Your profile" className={styles.paper}>
+        <div className={styles.identity}>
           <MemberAvatar username={member.username} size="large" />
-          <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">Public username</p>
-            <p className="mt-1 break-all text-xl font-semibold">{member.username}</p>
+          <div className={styles.identityCopy}>
+            <p className={styles.label}>Public username</p>
+            <h2 className={styles.username}>{member.username}</h2>
           </div>
         </div>
-        <div className="mt-6"><SignOutButton /></div>
+        <section aria-labelledby="profile-details-heading" className={styles.details}>
+          <h2 id="profile-details-heading" className={styles.detailsLabel}>Profile details</h2>
+          <p className={styles.privacy}>Only you can see these profile details for now.</p>
+          {details.aboutMe ? <p className={styles.intro}>{details.aboutMe}</p> : !hasDetails ? <p className={styles.intro}>Tell people a little about yourself and how you like to get to know someone.</p> : null}
+          {details.generalArea || details.pronouns ? (
+            <dl className={styles.facts}>
+              {details.generalArea ? <div><dt>General area</dt><dd>{details.generalArea}</dd></div> : null}
+              {details.pronouns ? <div><dt>Pronouns</dt><dd>{details.pronouns}</dd></div> : null}
+            </dl>
+          ) : null}
+          {details.hereFor.length ? (
+            <section aria-labelledby="profile-here-for" className={styles.choiceSection}>
+              <h3 id="profile-here-for" className={styles.sectionHeading}>What I’m here for</h3>
+              <ul role="list" className={styles.choiceList}>{details.hereFor.map((value) => <li key={value}>{HERE_FOR_OPTIONS.find((option) => option.value === value)?.label}</li>)}</ul>
+            </section>
+          ) : null}
+          {details.howToStart.length ? (
+            <section aria-labelledby="profile-how-to-start" className={styles.choiceSection}>
+              <h3 id="profile-how-to-start" className={styles.sectionHeading}>How I like to start</h3>
+              <ul role="list" className={styles.choiceList}>{details.howToStart.map((value) => <li key={value}>{HOW_TO_START_OPTIONS.find((option) => option.value === value)?.label}</li>)}</ul>
+            </section>
+          ) : null}
+          <div className={styles.actions}>
+            <Button asChild className="h-11 px-5"><Link href="/profile/edit" prefetch={false}>{hasDetails ? "Edit profile" : "Add profile details"}</Link></Button>
+            {!hasDetails ? <Link href="/profile/edit" prefetch={false} className={styles.quietLink}>Edit profile</Link> : null}
+          </div>
+        </section>
+        <div className="mt-8 border-t border-border pt-6"><SignOutButton /></div>
       </section>
-      <div className="mt-8"><AccountAreaNavigation showRoleLabel={false} /></div>
+      <div className={styles.secondary}><AccountAreaNavigation showRoleLabel={false} /></div>
     </>
   );
 }
 
-export default function ProfilePage() {
-  return <MemberPage><ProfileContent /></MemberPage>;
+export default function ProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string | string[] }> }) {
+  return <MemberPage><ProfileContent searchParams={searchParams} /></MemberPage>;
 }
