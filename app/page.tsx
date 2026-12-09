@@ -1,64 +1,186 @@
-import Image from "next/image";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import styles from "./page.module.css";
 
+export const metadata: Metadata = {
+  title: "ShareMyFantasy — How would you bring it up?",
+  description:
+    "A new 18+ dating community for people who’d like to talk openly about their fantasies. Free to join at launch. The member area isn’t open yet.",
+};
+
+// Member access currently requires a simulated Didit Sandbox pass, so this
+// page offers early accounts rather than advertising drafts as a live feature.
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-background font-sans">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-6 sm:items-start sm:px-16">
-        <div className="flex w-full flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-foreground">
-            To get started, edit the{" "}
-            <code className="rounded bg-accent px-1.5 py-0.5 font-mono text-[0.9em] text-accent-foreground">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className={styles.page}>
+      <section className={`${styles.container} ${styles.hero}`} aria-labelledby="hero-heading">
+        <div className={styles.heroCopy}>
+          <p className={styles.eyebrow}>A little curiosity. A place to start.</p>
+          <h1 id="hero-heading" className={styles.headline}>
+            How would you <em>bring it up?</em>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-muted-foreground">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-primary"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-primary"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className={styles.intro}>
+            ShareMyFantasy is a new 18+ dating community for people who’d like to
+            talk openly about their fantasies. Join as an early member while we
+            get the member area ready.
+          </p>
+          <div className={styles.actions}>
+            <Button asChild className={styles.joinButton}>
+              <Link href="/sign-in" prefetch={false}>
+                Join free <span aria-hidden="true">↗</span>
+              </Link>
+            </Button>
+            <a href="#example-invitation" className={styles.exampleLink}>
+              See an example <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+          <p className={styles.signupNote}>
+            Sign up with an email code or Google, then choose your public username.
+            The 18+ check comes before member access.
+          </p>
+          <p className={styles.launchNote}>
+            Free to join at launch. The member area isn’t open yet.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button asChild className="h-12 w-full gap-2 rounded-full px-5 text-base md:w-[158px]">
-            <a
-              href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Image
-                className="h-[14px] w-4 invert"
-                src="/vercel.svg"
-                alt="Vercel logomark"
-                width={16}
-                height={14}
-              />
-              Deploy Now
-            </a>
-          </Button>
-          <Button asChild variant="outline" className="h-12 w-full rounded-full px-5 text-base md:w-[158px]">
-            <a
-              href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Documentation
-            </a>
-          </Button>
+
+        <article
+          id="example-invitation"
+          className={styles.invitation}
+          aria-labelledby="invitation-heading"
+          tabIndex={-1}
+        >
+          <p className={styles.invitationLabel}>Example invitation</p>
+          <h2 id="invitation-heading">A drink before our first social?</h2>
+          <p className={styles.invitationBody}>
+            We’re curious about going to our first event together. We’d love to
+            meet someone who’s been before and ask all the little questions. For
+            this invitation, a drink and a chat is the whole plan.
+          </p>
+          <p className={styles.invitationFootnote}>
+            An imagined invitation. A little food for thought.
+          </p>
+        </article>
+      </section>
+
+      <section className={styles.firstSentence} aria-labelledby="first-sentence-heading">
+        <div className={`${styles.container} ${styles.notebookLayout}`}>
+          <div>
+            <p className={styles.eyebrow}>Finding the words</p>
+            <h2 id="first-sentence-heading" className={styles.sectionHeading}>
+              You can start with ‘I’ve never tried this before.’
+            </h2>
+            <p className={styles.sectionIntro}>
+              You don’t need a perfect opening line. A question, a little curiosity,
+              or knowing what feels comfortable is a good place to begin.
+            </p>
+          </div>
+          <div className={styles.notebook}>
+            <p>I’m curious about…</p>
+            <p>I’d like to ask someone who…</p>
+            <p>Before we make plans, I’d prefer…</p>
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section className={`${styles.container} ${styles.howItWorks}`} aria-labelledby="steps-heading">
+        <p className={styles.eyebrow}>At your own pace</p>
+        <h2 id="steps-heading" className={styles.sectionHeading}>What happens when you join?</h2>
+        <ol className={styles.steps} role="list">
+          <li>
+            <span className={styles.stepNumber} aria-hidden="true">01</span>
+            <h3>Create your account</h3>
+            <p>Join with an email code or Google. No new password to remember.</p>
+          </li>
+          <li>
+            <span className={styles.stepNumber} aria-hidden="true">02</span>
+            <h3>Choose your public username</h3>
+            <p>Pick the name you’ll use here. It’s separate from your login details.</p>
+          </li>
+          <li>
+            <span className={styles.stepNumber} aria-hidden="true">03</span>
+            <h3>You’re here early</h3>
+            <p>
+              After choosing a username, you’ll reach the 18+ check.
+              The member area isn’t open yet, so this is where the journey pauses for now.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section className={`${styles.container} ${styles.faq}`} aria-labelledby="faq-heading">
+        <div>
+          <p className={styles.eyebrow}>A few things you might be wondering</p>
+          <h2 id="faq-heading" className={styles.sectionHeading}>Before you join</h2>
+          <p className={styles.sectionIntro}>A little clarity makes the first step easier.</p>
+        </div>
+        <div className={styles.questions}>
+          <details open>
+            <summary>
+              Could someone I know recognise me?
+              <span aria-hidden="true" className={styles.faqIcon} />
+            </summary>
+            <p>
+              You choose a public username, separate from your login details.
+              A username you use elsewhere or identifying details you include
+              could still help someone recognise you, so choose with care.
+              The member area isn’t open yet.
+            </p>
+          </details>
+          <details>
+            <summary>
+              Is it free?
+              <span aria-hidden="true" className={styles.faqIcon} />
+            </summary>
+            <p>Yes. Joining is free at launch.</p>
+          </details>
+          <details>
+            <summary>
+              Why is there an age check?
+              <span aria-hidden="true" className={styles.faqIcon} />
+            </summary>
+            <p>
+              ShareMyFantasy is for adults aged 18 and over. The check comes after
+              creating your account and choosing a public username, before you
+              can enter the member area. The member area isn’t open yet.
+            </p>
+          </details>
+          <details>
+            <summary>
+              Do I have to meet anyone?
+              <span aria-hidden="true" className={styles.faqIcon} />
+            </summary>
+            <p>No. You decide whether you want to meet anyone.</p>
+          </details>
+        </div>
+      </section>
+
+      <section className={styles.finalCta} aria-labelledby="join-heading">
+        <div className={styles.container}>
+          <p className={styles.eyebrow}>Every beginning starts somewhere</p>
+          <h2 id="join-heading" className={styles.sectionHeading}>
+            Be one of the first to join ShareMyFantasy.
+          </h2>
+          <p className={styles.finalIntro}>
+            Bring your curiosity. We’re getting things ready.
+          </p>
+          <Button asChild className={styles.finalJoinButton}>
+            <Link href="/sign-in" prefetch={false}>
+              Join free <span aria-hidden="true">↗</span>
+            </Link>
+          </Button>
+          <p className={styles.finalNote}>
+            Free to join at launch. The member area isn’t open yet.
+          </p>
+          <p className={styles.returningMember}>
+            Already a member? <Link href="/sign-in" prefetch={false}>Sign in</Link>
+          </p>
+        </div>
+      </section>
+      <footer className={`${styles.container} ${styles.footer}`}>
+        <span>ShareMyFantasy</span>
+        <span>For adults 18+. At your pace.</span>
+      </footer>
+    </main>
   );
 }

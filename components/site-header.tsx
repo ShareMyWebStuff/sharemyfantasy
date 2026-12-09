@@ -11,7 +11,7 @@ async function HeaderAccountAction() {
   if (user) return <SignOutButton variant="default" className="h-10 px-4" />;
 
   return (
-    <Button asChild className="h-10 px-4">
+    <Button asChild variant="link" className="h-10 px-2 underline-offset-4">
       <Link href="/sign-in" prefetch={false}>Sign in</Link>
     </Button>
   );

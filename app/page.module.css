@@ -1,0 +1,362 @@
+.page {
+  --landing-ink: #49303f;
+  --landing-paper: #fffcf6;
+  --landing-rule: #dacbc5;
+  color: var(--landing-ink);
+}
+
+.container {
+  width: min(calc(100% - 6rem), 74rem);
+  margin-inline: auto;
+}
+
+.page a:focus-visible,
+.page summary:focus-visible,
+.invitation:focus-visible {
+  outline: 2px solid var(--brand-plum);
+  outline-offset: 6px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  gap: clamp(3rem, 6vw, 6rem);
+  padding-block: 5.5rem 6.5rem;
+}
+
+.eyebrow {
+  margin-bottom: 1.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  line-height: 1.7;
+  text-transform: uppercase;
+}
+
+.headline,
+.sectionHeading,
+.invitation h2 {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  font-weight: 400;
+}
+
+.headline {
+  margin-bottom: 1.75rem;
+  font-size: clamp(3.8rem, 5.6vw, 5.25rem);
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.headline em {
+  display: block;
+  color: var(--brand-plum);
+}
+
+.intro,
+.sectionIntro {
+  max-width: 33rem;
+  color: var(--muted-foreground);
+  font-size: 1.0625rem;
+  line-height: 1.85;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+  margin-block: 2rem 1.25rem;
+}
+
+.joinButton,
+.finalJoinButton {
+  min-width: 10.5rem;
+  min-height: 3.5rem;
+  justify-content: space-between;
+  gap: 2rem;
+  border-radius: 0.5rem;
+  padding: 0.875rem 1.375rem;
+  font-size: 1rem;
+}
+
+.joinButton span,
+.finalJoinButton span {
+  font-size: 1.375rem;
+  font-weight: 400;
+}
+
+.exampleLink {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-decoration-color: var(--brand-coral);
+  text-underline-offset: 0.35rem;
+}
+
+.signupNote,
+.launchNote {
+  max-width: 29rem;
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+
+.signupNote { color: var(--muted-foreground); }
+.launchNote { margin-top: 0.5rem; font-weight: 500; }
+
+.invitation {
+  position: relative;
+  padding: clamp(2rem, 3.8vw, 3.5rem);
+  border: 1px solid var(--landing-rule);
+  border-radius: 2px;
+  background-color: var(--landing-paper);
+  background-image: radial-gradient(#56384f0a 0.5px, transparent 0.5px);
+  background-size: 5px 5px;
+  box-shadow: 0 20px 50px -30px #56384f40, -8px 8px 0 -1px #eee4da;
+  scroll-margin-top: 2rem;
+}
+
+.invitation::before {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-bottom-left-radius: 3px;
+  background: linear-gradient(225deg, var(--background) 49%, #e9ddd1 50%);
+  content: "";
+}
+
+.invitationLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.invitationLabel::before {
+  width: 1.75rem;
+  height: 2px;
+  background: var(--brand-coral);
+  content: "";
+}
+
+.invitation h2 {
+  margin-bottom: 1.5rem;
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  letter-spacing: -0.03em;
+  line-height: 1.16;
+}
+
+.invitationBody { font-size: 1.0625rem; line-height: 1.95; }
+
+.invitationFootnote {
+  margin-top: 2rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--landing-rule);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.8;
+}
+
+.firstSentence {
+  padding-block: 5rem;
+  border-block: 1px solid #e7dcd3;
+  background: #f0e7dd;
+}
+
+.notebookLayout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5rem;
+}
+
+.sectionHeading {
+  font-size: clamp(2.125rem, 3.2vw, 3rem);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.sectionIntro { margin-top: 1.25rem; font-size: 0.9375rem; }
+
+.notebook {
+  position: relative;
+  padding: 2rem 2rem 2rem 3rem;
+  border: 1px solid #e1d7cd;
+  border-radius: 3px 9px 9px 3px;
+  background: var(--landing-paper);
+  box-shadow: 0 3px 0 -1px #f9f3ea, 0 4px 0 #ddd1c6, 0 12px 26px -20px #56384f55;
+}
+
+.notebook::before {
+  position: absolute;
+  inset: 0 auto 0 1.5rem;
+  width: 1px;
+  background: #d78b7b55;
+  box-shadow: -7px 0 0 #e7ded4;
+  content: "";
+}
+
+.notebook p {
+  padding-block: 1rem 0.75rem;
+  border-bottom: 1px solid #d9cfc5;
+  font-family: Georgia, serif;
+  font-size: clamp(1rem, 1.6vw, 1.1875rem);
+  font-style: italic;
+  line-height: 1.8;
+}
+
+.howItWorks { padding-block: 6rem; }
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3rem;
+  margin-top: 3rem;
+  list-style: none;
+}
+
+.steps li { padding-top: 1.25rem; border-top: 1px solid var(--landing-rule); }
+.stepNumber { color: #9a554a; font-size: 0.8125rem; }
+
+.steps h3 {
+  margin-block: 1rem 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.steps p { color: var(--muted-foreground); font-size: 0.9375rem; line-height: 1.85; }
+
+.faq {
+  display: grid;
+  grid-template-columns: 0.85fr 1.3fr;
+  gap: 5rem;
+  padding-block: 1rem 6.5rem;
+}
+
+.questions details { border-top: 1px solid var(--landing-rule); }
+.questions details:last-child { border-bottom: 1px solid var(--landing-rule); }
+
+.questions summary {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-block: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.6;
+  cursor: pointer;
+  list-style: none;
+}
+
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary:hover { color: #8a504a; }
+
+.questions details p {
+  max-width: 37rem;
+  padding: 0 2rem 1.5rem 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.85;
+}
+
+.faqIcon { position: relative; width: 1rem; height: 1rem; flex-shrink: 0; }
+.faqIcon::before,
+.faqIcon::after {
+  position: absolute;
+  top: 7px;
+  left: 1px;
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  content: "";
+}
+.faqIcon::after { transform: rotate(90deg); }
+.questions details[open] .faqIcon::after { display: none; }
+
+.finalCta {
+  padding-block: 5rem;
+  background: var(--brand-plum);
+  color: var(--brand-ivory);
+  text-align: center;
+}
+
+.finalCta .eyebrow { color: #ecd5ca; }
+.finalCta .sectionHeading {
+  max-width: 18ch;
+  margin-inline: auto;
+  font-size: clamp(2.375rem, 4.3vw, 4rem);
+}
+
+.finalIntro {
+  margin-block: 1.5rem 2rem;
+  color: #f0dfd6;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.finalJoinButton { background: var(--brand-ivory); color: var(--brand-plum); }
+.finalJoinButton:hover { background: #fffaf3; }
+.finalCta a:focus-visible { outline-color: var(--brand-ivory); }
+.finalNote,
+.returningMember { margin-top: 1.25rem; color: #f0dfd6; font-size: 0.8125rem; line-height: 1.8; }
+.returningMember a { color: var(--brand-ivory); text-decoration: underline; text-underline-offset: 4px; }
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-block: 1.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.7;
+}
+
+@media (max-width: 960px) {
+  .container { width: calc(100% - 4rem); }
+  .hero { gap: 2.5rem; padding-block: 4rem 5rem; }
+  .headline { font-size: 3.75rem; }
+  .notebookLayout,
+  .faq { gap: 2.5rem; }
+  .steps { gap: 2rem; }
+}
+
+@media (max-width: 720px) {
+  .container { width: calc(100% - 3rem); }
+  .hero,
+  .notebookLayout,
+  .faq,
+  .steps { grid-template-columns: 1fr; }
+  .hero { gap: 3rem; padding-block: 3rem 4rem; }
+  .heroCopy,
+  .invitation { width: 100%; max-width: 34rem; margin-inline: auto; }
+  .headline { font-size: clamp(3rem, 10vw, 4rem); }
+  .intro { font-size: 1rem; }
+  .actions { gap: 0.75rem 1.5rem; margin-top: 1.75rem; }
+  .joinButton { min-width: 9rem; }
+  .invitation { padding: 2.25rem 1.75rem; }
+  .invitation h2 { max-width: 16ch; font-size: 2.375rem; }
+  .firstSentence,
+  .howItWorks,
+  .finalCta { padding-block: 3.5rem; }
+  .notebook { padding: 1.25rem 1.25rem 1.5rem 2.5rem; }
+  .steps { gap: 1.75rem; margin-top: 2rem; }
+  .steps h3 { margin-top: 0.75rem; }
+  .faq { padding-block: 0.5rem 3.5rem; }
+  .finalCta .sectionHeading { max-width: 16ch; }
+}
