@@ -1,6 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Button } from "@/components/ui/button";
+import { getSignedInUser } from "@/lib/members";
+
+async function HeaderAccountAction() {
+  const user = await getSignedInUser();
+
+  if (user) return <SignOutButton variant="default" className="h-10 px-4" />;
+
+  return (
+    <Button asChild className="h-10 px-4">
+      <Link href="/sign-in" prefetch={false}>Sign in</Link>
+    </Button>
+  );
+}
 
 export function SiteHeader() {
   return (
@@ -21,10 +36,10 @@ export function SiteHeader() {
             className="h-auto w-60 max-w-full sm:w-72"
           />
         </Link>
-        <nav aria-label="Account">
-          <Button asChild className="h-10 px-4">
-            <Link href="/sign-in" prefetch={false}>Sign in</Link>
-          </Button>
+        <nav aria-label="Account" className="shrink-0">
+          <Suspense fallback={<span aria-hidden="true" className="block h-10 w-24 rounded-lg bg-muted" />}>
+            <HeaderAccountAction />
+          </Suspense>
         </nav>
       </div>
     </header>
