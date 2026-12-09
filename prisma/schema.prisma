@@ -92,24 +92,26 @@ model RateLimit {
 }
 
 model MemberProfile {
-  id               String            @id @default(cuid())
-  userId           String            @unique
-  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username         String            @db.VarChar(24)
-  usernameKey      String            @unique @db.VarChar(24)
-  aboutMe          String            @default("") @db.VarChar(500)
-  generalArea      String            @default("") @db.VarChar(80)
-  pronouns         String            @default("") @db.VarChar(40)
-  hereFor          String[]          @default([])
-  howToStart       String[]          @default([])
-  mainPhotoId      String?           @unique
-  hasPhotoHistory  Boolean           @default(false)
-  mainPhoto        ProfilePhoto?     @relation("MainProfilePhoto", fields: [mainPhotoId], references: [id], onDelete: SetNull)
-  photos           ProfilePhoto[]    @relation("OwnedPhotos")
-  photoGrants      PhotoGrant[]
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  invitationDrafts InvitationDraft[]
+  id                   String                      @id @default(cuid())
+  userId               String                      @unique
+  user                 User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username             String                      @db.VarChar(24)
+  usernameKey          String                      @unique @db.VarChar(24)
+  aboutMe              String                      @default("") @db.VarChar(500)
+  generalArea          String                      @default("") @db.VarChar(80)
+  pronouns             String                      @default("") @db.VarChar(40)
+  hereFor              String[]                    @default([])
+  howToStart           String[]                    @default([])
+  mainPhotoId          String?                     @unique
+  hasPhotoHistory      Boolean                     @default(false)
+  mainPhoto            ProfilePhoto?               @relation("MainProfilePhoto", fields: [mainPhotoId], references: [id], onDelete: SetNull)
+  photos               ProfilePhoto[]              @relation("OwnedPhotos")
+  photoGrants          PhotoGrant[]
+  publishedInvitations PublishedMemberInvitation[]
+  invitationInterests  InvitationInterest[]
+  createdAt            DateTime                    @default(now())
+  updatedAt            DateTime                    @updatedAt
+  invitationDrafts     InvitationDraft[]
 
   // The migration also CHECKs the format and usernameKey = lower(username).
   // Keep those checks when creating future migrations: they enforce the
@@ -120,20 +122,20 @@ model MemberProfile {
 
 // Only metadata lives here; processed bytes stay in private object storage.
 model ProfilePhoto {
-  id            String        @id @default(uuid())
+  id            String         @id @default(uuid())
   ownerMemberId String
-  owner         MemberProfile @relation("OwnedPhotos", fields: [ownerMemberId], references: [id], onDelete: Cascade)
+  owner         MemberProfile  @relation("OwnedPhotos", fields: [ownerMemberId], references: [id], onDelete: Cascade)
   mainFor       MemberProfile? @relation("MainProfilePhoto")
-  imageKey      String        @unique
-  thumbnailKey  String        @unique
-  audience      String        @default("only_me")
-  status        String        @default("uploading")
-  contentType   String        @default("image/webp")
+  imageKey      String         @unique
+  thumbnailKey  String         @unique
+  audience      String         @default("only_me")
+  status        String         @default("uploading")
+  contentType   String         @default("image/webp")
   width         Int?
   height        Int?
   byteSize      Int?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   deletedAt     DateTime?
   cleanedAt     DateTime?
   grants        PhotoGrant[]
@@ -147,7 +149,7 @@ model PhotoGrant {
   photo           ProfilePhoto  @relation(fields: [photoId], references: [id], onDelete: Cascade)
   granteeMemberId String
   grantee         MemberProfile @relation(fields: [granteeMemberId], references: [id], onDelete: Cascade)
-  createdAt       DateTime       @default(now())
+  createdAt       DateTime      @default(now())
 
   @@id([photoId, granteeMemberId])
   @@index([granteeMemberId])
@@ -178,17 +180,54 @@ model AgeVerification {
 // Private drafts belong to a public member profile; login identity is never
 // copied into invitation content. Every repository lookup scopes by memberId.
 model InvitationDraft {
-  id          String        @id @default(cuid())
-  title       String        @default("") @db.VarChar(120)
-  description String        @default("") @db.VarChar(3000)
-  memberId    String
-  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id                  String                      @id @default(cuid())
+  title               String                      @default("") @db.VarChar(120)
+  description         String                      @default("") @db.VarChar(3000)
+  memberId            String
+  member              MemberProfile               @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+  publicationRevision Int                         @default(0)
+  publications        PublishedMemberInvitation[]
 
   // The migration CHECKs that the two fields are not both blank.
   @@index([memberId, updatedAt(sort: Desc)])
   @@map("invitation_draft")
+}
+
+// Member-to-member publication snapshots, separate from business Invitations.
+model PublishedMemberInvitation {
+  id             String               @id @default(uuid())
+  draftId        String?
+  draft          InvitationDraft?     @relation(fields: [draftId], references: [id], onDelete: SetNull)
+  authorMemberId String
+  author         MemberProfile        @relation(fields: [authorMemberId], references: [id], onDelete: Cascade)
+  title          String               @db.VarChar(120)
+  description    String               @db.VarChar(3000)
+  publishedAt    DateTime             @default(now())
+  withdrawnAt    DateTime?
+  interests      InvitationInterest[]
+
+  // Migration adds partial UNIQUE(draftId) for non-withdrawn publications.
+  @@index([draftId])
+  @@index([authorMemberId, publishedAt(sort: Desc)])
+  @@index([withdrawnAt, publishedAt(sort: Desc)])
+  @@map("published_member_invitation")
+}
+
+model InvitationInterest {
+  id                String                    @id @default(uuid())
+  publicationId     String
+  publication       PublishedMemberInvitation @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  responderMemberId String
+  responder         MemberProfile             @relation(fields: [responderMemberId], references: [id], onDelete: Cascade)
+  status            String                    @default("PENDING")
+  createdAt         DateTime                  @default(now())
+  decidedAt         DateTime?
+
+  @@unique([publicationId, responderMemberId])
+  @@index([responderMemberId, createdAt(sort: Desc)])
+  @@map("invitation_interest")
 }
 
 // Better Auth Organization plugin records. Business approval is the only

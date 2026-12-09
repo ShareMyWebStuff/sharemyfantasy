@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { requireEligibleMember } from "@/lib/members";
 import { createInvitationRepository } from "@/lib/invitations/repository";
 import { validateInvitationDraft } from "@/lib/invitations/validation";
+import { revalidateInvitationPaths } from "@/lib/invitations/revalidate";
 
 export type InvitationActionState = {
   errors?: { title?: string; description?: string; form?: string };
@@ -25,8 +25,7 @@ export async function createInvitation(
   } catch {
     return { errors: { form: "We couldn't save your draft. Please try again." } };
   }
-  revalidatePath("/invitations");
-  revalidatePath("/dashboard");
+  revalidateInvitationPaths();
   redirect(`/invitations/${draft.id}?saved=1`);
 }
 
@@ -48,9 +47,7 @@ export async function updateInvitation(
     return { errors: { form: "We couldn't save your changes. Please try again." } };
   }
   if (!draft) notFound();
-  revalidatePath("/invitations");
-  revalidatePath("/dashboard");
-  revalidatePath(`/invitations/${id}`);
+  revalidateInvitationPaths({ draftId: id });
   return { message: "Draft saved." };
 }
 
@@ -65,7 +62,6 @@ export async function deleteInvitation(
     return { errors: { form: "We couldn't delete your draft. Please try again." } };
   }
   if (!deleted) notFound();
-  revalidatePath("/invitations");
-  revalidatePath("/dashboard");
+  revalidateInvitationPaths({ draftId: id });
   redirect("/invitations?deleted=1");
 }

@@ -22,7 +22,7 @@ async function DeleteInvitationContent({ params }: { params: Promise<{ id: strin
       <div className="mb-6 space-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">Delete this draft?</h1>
         <p className="break-words font-medium">{draft.title || "Untitled invitation"}</p>
-        <p className="text-sm leading-6 text-muted-foreground">This permanently deletes your private draft. Choose Cancel to keep it.</p>
+        <p className="text-sm leading-6 text-muted-foreground">This permanently deletes your private draft. It also withdraws any shared version, closes new responses and decisions, and prevents other members from reopening the shared content. Choose Cancel to keep the draft and its current sharing state.</p>
       </div>
       <DeleteInvitationForm id={draft.id} />
     </InvitationPanel>

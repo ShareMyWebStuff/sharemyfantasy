@@ -227,7 +227,7 @@ An eligible member can create a private draft, save it, return to edit it, or de
 | `/invitations/[id]` | Reopen and edit an owned draft. |
 | `/invitations/[id]/delete` | Confirm deletion or choose Cancel to keep the draft. |
 
-Title and description are optional individually, but both cannot be blank after trimming. The server enforces 120 title characters and 3,000 description characters, matching the form limits. An empty title appears as **Untitled invitation**. Content is plain text, never HTML. The editor states **Only you can see this draft.** This milestone includes no sending, publishing, recipient selection, sharing links, discovery, messaging, uploads or notifications.
+Title and description are optional individually, but both cannot be blank after trimming. The server enforces 120 title characters and 3,000 description characters, matching the form limits. An empty title appears as **Untitled invitation**. Content is plain text, never HTML. The editor states **Only you can see this draft.** Explicit snapshot sharing and member responses are described in [member invitation sharing](docs/invitations.md); saving a draft alone never publishes it.
 
 The additive `20261209120000_invitation_drafts` migration creates a private `invitation_draft` table related to `MemberProfile`; it does not change existing usernames or age records. All list/detail/update/delete queries include the authenticated member's profile ID. Foreign and missing drafts have the same not-found result. Draft content is excluded from URLs, metadata, logs and shared caches.
 
@@ -378,3 +378,9 @@ Verified for editable profiles: **94 unit tests and 62 PostgreSQL integration ch
 Eligible members can add up to six photos, choose their main photo and save a separate audience for each at `/profile/photos`. New photos start as **Only me**. Existing profile text remains owner-only. Processed images, thumbnails and avatars use protected, uncached routes with current member eligibility and photo-permission checks.
 
 See [private-photo setup and testing](docs/photos.md) for the optional local Garage service (`npm run photos:up`, `npm run photos:check`), exact Railway bucket variables, storage behavior and the Windows PowerShell two-account walkthrough.
+
+## Shared member invitations
+
+Eligible members can explicitly share a saved invitation snapshot, browse active invitations and express interest. Owners accept or decline pending responses; participants can return to **My responses** to see the decision. Withdrawal removes shared content and closes responses while preserving the private draft. Saving later draft edits does not change an already-shared snapshot.
+
+See [member invitation setup, verification and the Alice/Ben walkthrough](docs/invitations.md). The additive sharing migration must be applied with `npm run db:deploy`; no new environment variables are needed. Better Auth business organisation invitations remain separate.

@@ -49,6 +49,10 @@ async function DashboardContent() {
           </Button>
         </div>
       )}
+      <nav aria-label="Member invitations" className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm">
+        <Link href="/browse/invitations" prefetch={false} className="rounded underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Browse invitations</Link>
+        <Link href="/invitations#my-responses" prefetch={false} className="rounded underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">My responses</Link>
+      </nav>
     </>
   );
 }

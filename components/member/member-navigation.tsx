@@ -14,7 +14,7 @@ const links = [
 
 export function MemberNavigation({ username, avatar }: { username: string; avatar?: ReactNode }) {
   const segment = useSelectedLayoutSegment();
-  const section = segment === "invitations" ? "dashboard" : segment;
+  const section = segment === "invitations" || segment === "browse" ? "dashboard" : segment;
   const profileActive = segment === "profile" || segment === "photos";
 
   return (
@@ -44,7 +44,7 @@ export function MemberNavigation({ username, avatar }: { username: string; avata
                 key={link.href}
                 href={link.href}
                 prefetch={false}
-                aria-current={active ? (segment === "invitations" ? "location" : "page") : undefined}
+                aria-current={active ? (segment === "invitations" || segment === "browse" ? "location" : "page") : undefined}
                 className={`inline-flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 text-[0.8125rem] font-medium whitespace-nowrap focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:flex-none md:px-3 md:text-sm ${active ? "border-primary bg-secondary/50 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary/50 hover:text-foreground"}`}
               >
                 {link.label}
