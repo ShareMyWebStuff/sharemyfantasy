@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AuthLoading, AuthPanel } from "@/components/auth/auth-panel";
 import { SignInForm } from "@/components/auth/sign-in-form";
-import { getMemberProfile, getSignedInUser } from "@/lib/members";
+import { getMemberLandingPath, getMemberProfile, getSignedInUser } from "@/lib/members";
 
 export const metadata: Metadata = {
   title: "Sign in | ShareMyFantasy",
@@ -18,7 +18,7 @@ async function SignInContent({ searchParams }: SignInPageProps) {
   const identity = await getSignedInUser();
   if (identity) {
     const member = await getMemberProfile(identity.userId);
-    redirect(member ? "/account" : "/onboarding/username");
+    redirect(member ? await getMemberLandingPath(identity.userId) : "/onboarding/username");
   }
   const params = await searchParams;
 

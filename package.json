@@ -11,8 +11,10 @@
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
     "test:integration": "node --conditions=react-server --import tsx --test tests/integration/*.test.ts",
     "auth:secret": "node scripts/auth-secret.mjs",
+    "age:check": "node --conditions=react-server --import tsx scripts/check-age-setup.ts",
     "db:up": "docker compose --env-file .env up -d --wait db",
     "db:down": "docker compose --env-file .env down",
+    "db:reset": "node scripts/reset-db.mjs",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate"

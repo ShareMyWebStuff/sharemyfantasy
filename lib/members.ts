@@ -4,8 +4,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
+import { getAgeVerificationState } from "@/lib/age-verification/service";
 import {
   createMemberAccess,
+  createEligibleMemberAccess,
   publicMember,
   publicMemberSelect,
   signedInUserFromSession,
@@ -42,3 +44,20 @@ const access = createMemberAccess({
 
 export const requireSignedIn = access.requireSignedIn;
 export const requireMember = access.requireMember;
+
+// Registration and age onboarding need only this username-level boundary.
+export const requireMemberWithUsername = access.requireMember;
+
+export async function getMemberLandingPath(userId: string): Promise<"/account" | "/onboarding/age-verification"> {
+  const state = await getAgeVerificationState(userId);
+  return state.status === "verified" ? "/account" : "/onboarding/age-verification";
+}
+
+// Protected content, Server Actions and APIs must call this boundary inside
+// every request. Country is resolved afresh even for a previous GB pass.
+export const requireEligibleMember = createEligibleMemberAccess({
+  readIdentity: getSignedInUser,
+  readProfile: getMemberProfile,
+  isEligible: async (userId) => (await getAgeVerificationState(userId)).status === "verified",
+  redirect,
+}).requireEligibleMember;

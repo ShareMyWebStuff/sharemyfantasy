@@ -56,3 +56,22 @@ export function createMemberAccess(dependencies: AccessDependencies) {
 
   return { requireSignedIn, requireMember };
 }
+
+type EligibilityDependencies = Omit<AccessDependencies, "redirect"> & {
+  isEligible: (userId: string) => Promise<boolean>;
+  redirect: (path: "/sign-in" | "/onboarding/username" | "/onboarding/age-verification") => never;
+};
+
+// Use this same boundary for protected page reads and protected mutations.
+// Age onboarding itself uses createMemberAccess so it cannot redirect to itself.
+export function createEligibleMemberAccess(dependencies: EligibilityDependencies) {
+  async function requireEligibleMember(): Promise<{ member: PublicMember; ageStatus: "verified" }> {
+    const identity = await dependencies.readIdentity();
+    if (!identity) dependencies.redirect("/sign-in");
+    const profile = await dependencies.readProfile(identity.userId);
+    if (!profile) dependencies.redirect("/onboarding/username");
+    if (!await dependencies.isEligible(identity.userId)) dependencies.redirect("/onboarding/age-verification");
+    return { member: publicMember(profile), ageStatus: "verified" };
+  }
+  return { requireEligibleMember };
+}

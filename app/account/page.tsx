@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthLoading, AuthPanel } from "@/components/auth/auth-panel";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { requireMember } from "@/lib/members";
+import { requireEligibleMember } from "@/lib/members";
 
 export const metadata: Metadata = {
   title: "Your account | ShareMyFantasy",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 async function AccountContent() {
-  const member = await requireMember();
+  const { member, ageStatus } = await requireEligibleMember();
   const initials = member.username.slice(0, 2).toUpperCase();
 
   return (
@@ -31,7 +31,7 @@ async function AccountContent() {
         You&apos;re signed in. Only your chosen username represents you to other members.
       </p>
       <p className="mb-6 rounded-lg bg-muted p-3 text-sm leading-6 text-muted-foreground">
-        Signing in gives you account access. Age verification has not been completed.
+        {ageStatus === "verified" ? "Age verified for the UK 18+ sandbox policy." : "Age verification is required."}
       </p>
       <SignOutButton />
     </AuthPanel>

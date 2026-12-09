@@ -9,16 +9,17 @@ datasource db {
 
 // Authentication records stay private. Public identity lives in MemberProfile.
 model User {
-  id            String         @id
-  name          String
-  email         String         @unique
-  emailVerified Boolean        @default(false)
-  image         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  memberProfile MemberProfile?
+  id              String           @id
+  name            String
+  email           String           @unique
+  emailVerified   Boolean          @default(false)
+  image           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  sessions        Session[]
+  accounts        Account[]
+  memberProfile   MemberProfile?
+  ageVerification AgeVerification?
 
   @@map("user")
 }
@@ -93,4 +94,25 @@ model MemberProfile {
   // Keep those checks when creating future migrations: they enforce the
   // case-insensitive uniqueness invariant for every database writer.
   @@map("member_profile")
+}
+
+// Private current age-check attempt. Retrying rotates the opaque attemptId;
+// callbacks must match both it and sessionId before changing this row.
+model AgeVerification {
+  userId        String    @id
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attemptId     String    @unique @default(uuid())
+  sessionId     String?   @unique
+  environment   String
+  country       String
+  policyVersion String
+  workflowId    String
+  status        String
+  startedAt     DateTime
+  updatedAt     DateTime  @updatedAt
+  expiresAt     DateTime
+  lastCheckedAt DateTime?
+
+  // The migration CHECKs sandbox-only/GB scope and the normalized status list.
+  @@map("age_verification")
 }

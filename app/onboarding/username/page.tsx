@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthLoading, AuthPanel } from "@/components/auth/auth-panel";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { UsernameForm } from "@/components/auth/username-form";
-import { getMemberProfile, requireSignedIn } from "@/lib/members";
+import { getMemberLandingPath, getMemberProfile, requireSignedIn } from "@/lib/members";
 
 export const metadata: Metadata = {
   title: "Choose a username | ShareMyFantasy",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 async function UsernameContent() {
   const { userId } = await requireSignedIn();
   const member = await getMemberProfile(userId);
-  if (member) redirect("/account");
+  if (member) redirect(await getMemberLandingPath(userId));
 
   return (
     <AuthPanel>
