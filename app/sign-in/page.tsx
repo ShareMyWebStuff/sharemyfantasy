@@ -20,7 +20,7 @@ async function SignInContent({ searchParams }: SignInPageProps) {
   const destination = signInDestination(params.next);
   const identity = await getSignedInUser();
   if (identity) {
-    if (destination !== "/account") redirect(destination);
+    if (destination !== "/dashboard") redirect(destination);
     const member = await getMemberProfile(identity.userId);
     redirect(member ? await getMemberLandingPath(identity.userId) : "/onboarding/username");
   }

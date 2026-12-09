@@ -121,7 +121,7 @@ test("Better Auth integration: email codes, private identities, sessions and ver
     return request("/sign-in/social", {
       provider: "google",
       idToken: { token: googleToken(email, verified) },
-      callbackURL: "/account",
+      callbackURL: "/dashboard",
     });
   }
 

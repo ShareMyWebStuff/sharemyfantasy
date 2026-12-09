@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { deleteInvitation } from "@/app/invitations/actions";
+import { deleteInvitation } from "@/app/(member)/invitations/actions";
 import { Button } from "@/components/ui/button";
 
 export function DeleteInvitationForm({ id }: { id: string }) {

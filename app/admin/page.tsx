@@ -31,7 +31,7 @@ async function AdminContent() {
       ) : <p className="text-sm text-muted-foreground">There are no business applications to review.</p>}
       <nav aria-label="Other account areas" className="mt-8 flex flex-wrap gap-5 border-t border-border pt-6 text-sm">
         <Link href="/business" prefetch={false} className="underline underline-offset-4">Your business area</Link>
-        <Link href="/account" prefetch={false} className="underline underline-offset-4">Personal member area</Link>
+        <Link href="/dashboard" prefetch={false} className="underline underline-offset-4">Personal member area</Link>
       </nav>
     </BusinessPanel>
   );

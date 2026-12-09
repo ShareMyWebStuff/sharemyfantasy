@@ -18,7 +18,7 @@ async function AgeVerificationContent() {
   const { userId } = await requireSignedIn();
   if (!await getMemberProfile(userId)) redirect("/onboarding/username");
   const state = await getAgeVerificationState(userId);
-  if (state.status === "verified") redirect("/account");
+  if (state.status === "verified") redirect("/dashboard");
 
   return (
     <AuthPanel>

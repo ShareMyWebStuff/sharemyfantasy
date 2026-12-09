@@ -22,7 +22,7 @@ async function OrganizationContent({ params }: { params: Promise<{ id: string }>
         <Button asChild className="mt-6 h-11"><Link href={`/business/${encodeURIComponent(business.id)}/staff`} prefetch={false}>Manage staff</Link></Button>
       ) : <p className="mt-5 text-sm leading-6 text-muted-foreground">Only a business owner can manage staff access.</p>}
       <div className="mt-8 border-t border-border pt-6">
-        <Link href="/account" prefetch={false} className="text-sm underline underline-offset-4">Go to your personal member area</Link>
+        <Link href="/dashboard" prefetch={false} className="text-sm underline underline-offset-4">Go to your personal member area</Link>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">Your personal username, invitation drafts and 18+ access requirements stay separate from this business.</p>
       </div>
     </BusinessPanel>

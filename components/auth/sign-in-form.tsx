@@ -63,7 +63,7 @@ function feedback(error: AuthError, sending: boolean) {
     : "We couldn't verify that code. Try again or request a new one.";
 }
 
-export function SignInForm({ callbackFailed, destination = "/account" }: {
+export function SignInForm({ callbackFailed, destination = "/dashboard" }: {
   callbackFailed: boolean;
   destination?: SignInDestination;
 }) {

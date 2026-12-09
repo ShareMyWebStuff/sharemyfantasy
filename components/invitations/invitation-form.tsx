@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { createInvitation, updateInvitation, type InvitationActionState } from "@/app/invitations/actions";
+import { createInvitation, updateInvitation, type InvitationActionState } from "@/app/(member)/invitations/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { INVITATION_DESCRIPTION_LIMIT, INVITATION_TITLE_LIMIT } from "@/lib/invitations/validation";

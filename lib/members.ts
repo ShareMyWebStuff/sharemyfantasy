@@ -48,9 +48,9 @@ export const requireMember = access.requireMember;
 // Registration and age onboarding need only this username-level boundary.
 export const requireMemberWithUsername = access.requireMember;
 
-export async function getMemberLandingPath(userId: string): Promise<"/account" | "/onboarding/age-verification"> {
+export async function getMemberLandingPath(userId: string): Promise<"/dashboard" | "/onboarding/age-verification"> {
   const state = await getAgeVerificationState(userId);
-  return state.status === "verified" ? "/account" : "/onboarding/age-verification";
+  return state.status === "verified" ? "/dashboard" : "/onboarding/age-verification";
 }
 
 // Protected content, Server Actions and APIs must call this boundary inside

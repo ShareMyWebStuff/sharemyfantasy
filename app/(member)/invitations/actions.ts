@@ -26,7 +26,7 @@ export async function createInvitation(
     return { errors: { form: "We couldn't save your draft. Please try again." } };
   }
   revalidatePath("/invitations");
-  revalidatePath("/account");
+  revalidatePath("/dashboard");
   redirect(`/invitations/${draft.id}?saved=1`);
 }
 
@@ -49,7 +49,7 @@ export async function updateInvitation(
   }
   if (!draft) notFound();
   revalidatePath("/invitations");
-  revalidatePath("/account");
+  revalidatePath("/dashboard");
   revalidatePath(`/invitations/${id}`);
   return { message: "Draft saved." };
 }
@@ -66,6 +66,6 @@ export async function deleteInvitation(
   }
   if (!deleted) notFound();
   revalidatePath("/invitations");
-  revalidatePath("/account");
+  revalidatePath("/dashboard");
   redirect("/invitations?deleted=1");
 }

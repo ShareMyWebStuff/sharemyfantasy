@@ -17,7 +17,7 @@ async function InvitationsContent({ searchParams }: { searchParams: Promise<{ de
 
   return (
     <InvitationPanel>
-      <Link href="/account" prefetch={false} className="mb-6 inline-block text-sm underline underline-offset-4">Back to your account</Link>
+      <Link href="/dashboard" prefetch={false} className="mb-6 inline-block text-sm underline underline-offset-4">Back to dashboard</Link>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">My invitations</h1>

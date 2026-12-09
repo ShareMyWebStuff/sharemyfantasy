@@ -21,13 +21,13 @@ export async function ageVerificationAction(
   if (intent === "start") {
     const result = await startAgeVerification(userId);
     if (result.kind === "redirect") redirect(result.url);
-    if (result.state.status === "verified") redirect("/account");
+    if (result.state.status === "verified") redirect("/dashboard");
     return result.state;
   }
 
   const state = intent === "check"
     ? await recheckAgeVerification(userId)
     : await getAgeVerificationState(userId);
-  if (state.status === "verified") redirect("/account");
+  if (state.status === "verified") redirect("/dashboard");
   return state;
 }

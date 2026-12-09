@@ -67,7 +67,7 @@ async function BusinessContent() {
         <p id="contact-id-privacy" className="text-xs leading-5 text-muted-foreground">This is a private account reference. Your email and personal member username are not displayed as the business identity.</p>
       </section>
       <nav aria-label="Other account areas" className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-border pt-6 text-sm">
-        <Link href="/account" prefetch={false} className="underline underline-offset-4">Personal member area</Link>
+        <Link href="/dashboard" prefetch={false} className="underline underline-offset-4">Personal member area</Link>
         {admin ? <Link href="/admin" prefetch={false} className="underline underline-offset-4">Admin application review</Link> : null}
       </nav>
       <p className="mb-5 mt-3 text-xs leading-5 text-muted-foreground">The personal member area has its own public username and 18+ access requirements.</p>
