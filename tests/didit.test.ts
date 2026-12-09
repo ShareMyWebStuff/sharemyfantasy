@@ -15,6 +15,13 @@ const env = {
   DIDIT_UK_WORKFLOW_VERSION: "3",
   AGE_VERIFICATION_CHALLENGE_AGE: "25",
 };
+const hostedEnv = {
+  ...env,
+  NODE_ENV: "production",
+  RAILWAY_ENVIRONMENT_ID: "test-railway-environment",
+  AGE_VERIFICATION_MODE: "railway-sandbox",
+  BETTER_AUTH_URL: "https://www.sharemyfantasy.com",
+};
 const workflow = {
   uuid: versionId, workflow_id: workflowId, version: 3, status: "published",
   is_archived: false, workflow_type: "adaptive_age_verification",
@@ -40,6 +47,7 @@ function fixture({
   config = workflow,
   createVersion = 3,
   createOverrides = {},
+  environment = env,
 }: {
   result?: Record<string, unknown>;
   mode?: string;
@@ -47,6 +55,7 @@ function fixture({
   config?: Record<string, unknown>;
   createVersion?: number;
   createOverrides?: Record<string, unknown>;
+  environment?: Readonly<Record<string, string | undefined>>;
 } = {}) {
   const requests: { url: string; init?: RequestInit }[] = [];
   const fetcher: typeof fetch = async (input, init) => {
@@ -71,14 +80,14 @@ function fixture({
     if (url.endsWith(`/v3/session/${sessionId}/decision/`)) return Response.json(result);
     throw new Error("Unexpected test request.");
   };
-  return { provider: createDiditProvider({ env, fetch: fetcher }), requests };
+  return { provider: createDiditProvider({ env: environment, fetch: fetcher }), requests };
 }
 
 function safeError(code: DiditError["code"]) {
   return (error: unknown) => error instanceof DiditError && error.code === code;
 }
 
-test("Didit cannot run with missing credentials, a deployed origin, production mode or Railway", () => {
+test("Didit requires credentials and refuses deployed mode without an explicit valid sandbox opt-in", () => {
   for (const changes of [
     { DIDIT_API_KEY: "" }, { DIDIT_UK_WORKFLOW_VERSION: "" },
     { NODE_ENV: "production" }, { RAILWAY_ENVIRONMENT_ID: "railway-environment" },
@@ -86,6 +95,68 @@ test("Didit cannot run with missing credentials, a deployed origin, production m
     { AGE_VERIFICATION_CHALLENGE_AGE: "17" },
   ]) {
     assert.throws(() => createDiditProvider({ env: { ...env, ...changes } }), safeError("CONFIGURATION"));
+  }
+});
+
+test("explicit Railway sandbox accepts only a public HTTPS deployment with the Railway runtime flag", () => {
+  assert.doesNotThrow(() => createDiditProvider({ env: hostedEnv }));
+  for (const changes of [
+    { AGE_VERIFICATION_MODE: "" }, { AGE_VERIFICATION_MODE: "live" },
+    { AGE_VERIFICATION_MODE: "sandbox" }, { RAILWAY_ENVIRONMENT_ID: "" },
+    { NODE_ENV: "development" }, { BETTER_AUTH_URL: "http://www.sharemyfantasy.com" },
+    { BETTER_AUTH_URL: "https://localhost:3000" },
+    { BETTER_AUTH_URL: "https://127.0.0.1" },
+    { BETTER_AUTH_URL: "https://192.168.1.1" },
+    { BETTER_AUTH_URL: "https://www.sharemyfantasy.com/another-path" },
+    { BETTER_AUTH_URL: "https://user:secret@www.sharemyfantasy.com" },
+  ]) {
+    assert.throws(() => createDiditProvider({ env: { ...hostedEnv, ...changes } }), safeError("CONFIGURATION"));
+  }
+});
+
+test("Railway sandbox creates and reads the hosted flow only after confirming real provider sandbox mode", async () => {
+  const { provider, requests } = fixture({ environment: hostedEnv });
+  const callbackURL = "https://www.sharemyfantasy.com/onboarding/age-verification/return";
+  const started = await provider.createSession({ attemptId, callbackURL });
+  assert.equal(started.environment, "sandbox");
+  assert.equal(started.status, "PENDING");
+  assert.equal(provider.policyScope, "railway-sandbox:https://www.sharemyfantasy.com");
+  assert.ok(requests[0].url.endsWith("/v3/webhook/destinations/"));
+  assert.ok(requests[1].url.endsWith("/v1/sandbox/scenarios/"));
+  const create = requests.find(({ init }) => init?.method === "POST");
+  assert.ok(create);
+  assert.equal(JSON.parse(String(create.init?.body)).callback, callbackURL);
+  const verified = await provider.getDecision({ sessionId, attemptId });
+  assert.equal(verified.status, "APPROVED");
+  assert.equal(verified.environment, "sandbox");
+  assert.equal(verified.vendorData, attemptId);
+});
+
+test("local, Railway and separate hosted origins use separate policy scopes", () => {
+  const local = fixture().provider;
+  const hosted = fixture({ environment: { ...hostedEnv, AGE_VERIFICATION_DEV_COUNTRY: "GB" } }).provider;
+  const other = fixture({ environment: { ...hostedEnv, BETTER_AUTH_URL: "https://pilot.up.railway.app" } }).provider;
+  assert.equal(local.policyScope, "local");
+  assert.equal(hosted.policyScope, "railway-sandbox:https://www.sharemyfantasy.com");
+  assert.equal(other.policyScope, "railway-sandbox:https://pilot.up.railway.app");
+});
+
+test("hosted opt-in cannot bypass live-key checks or use browser-selected callbacks", async () => {
+  const live = fixture({ environment: hostedEnv, mode: "live" });
+  await assert.rejects(live.provider.createSession({ attemptId, callbackURL: "https://www.sharemyfantasy.com/onboarding/age-verification/return" }), safeError("CONFIGURATION"));
+  assert.equal(live.requests.some(({ init }) => init?.method === "POST"), false);
+  const liveDecision = fixture({ environment: hostedEnv, result: decision({ environment: "live" }) });
+  await assert.rejects(liveDecision.provider.getDecision({ sessionId, attemptId }), safeError("INVALID_RESPONSE"));
+  for (const callbackURL of [
+    "https://other.example/onboarding/age-verification/return",
+    "http://www.sharemyfantasy.com/onboarding/age-verification/return",
+    "https://www.sharemyfantasy.com:8443/onboarding/age-verification/return",
+    "https://www.sharemyfantasy.com/onboarding/age-verification/return?status=Approved",
+    "https://user:secret@www.sharemyfantasy.com/onboarding/age-verification/return",
+  ]) {
+    const { provider, requests } = fixture({ environment: hostedEnv });
+    await assert.rejects(provider.createSession({ attemptId, callbackURL }), safeError("CONFIGURATION"));
+    assert.equal(requests.length, 0);
   }
 });
 

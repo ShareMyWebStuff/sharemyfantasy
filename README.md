@@ -33,6 +33,7 @@ If port 5432 is in use, set `POSTGRES_PORT=5433` **and** change the port in `.en
 | `npm run db:migrate -- --name describe_change` | Create and apply a development migration after a schema change. Commit the resulting migration. |
 | `npm run db:deploy` | Apply committed migrations, locally or during Railway pre-deploy. |
 | `npm run db:generate` | Generate the Prisma client without connecting to a database. |
+| `npm run db:check` | Apply migrations, check their status and check schema drift on a fresh disposable local database, then remove it. |
 
 `db:down` followed by `db:up` reuses the same `sharemyfantasy_postgres_data` volume. Deleting that volume is a separate data reset. The build generates Prisma Client and does not apply migrations or connect to production PostgreSQL.
 
@@ -55,7 +56,7 @@ Use the newest delivered six-digit code within five minutes. A successful sign-i
 
 ## Railway production
 
-SMF-001 adds a local sandbox age gate. Protected member access stays locked in deployed/production environments; these authentication hosting notes do not enable live age verification. Do not deploy this sandbox ticket to test age checks.
+The age gate supports local Sandbox testing and explicitly enabled Railway Sandbox testing. A deployed service stays locked unless `AGE_VERIFICATION_MODE=railway-sandbox`, a public HTTPS `BETTER_AUTH_URL`, Railway's runtime environment flag and a confirmed Didit Sandbox key are all present. Live age verification is not implemented. Use a separate Railway test environment/database while testing simulated approvals; the hosted setup is described below.
 
 These are deployment instructions; the repository setup does not provision services or change a live deployment.
 
@@ -87,13 +88,13 @@ npm run test:integration
 npm run build
 ```
 
-The integration checks load the same root `.env`, require a local database URL, and use committed migrations; keep them separate from production. For a manual persistence check, create a local test member, run `npm run db:down` and `npm run db:up`, restart Next.js if needed, then sign in again and confirm the same username remains.
+`npm run test:integration` and `npm run db:check` load the root `.env` only to reach local PostgreSQL. Each run creates a separate `sharemyfantasy_test_<random identifier>` database, applies every migration and checks for schema drift, then removes only the database it created. Your local PostgreSQL role needs `CREATE DATABASE` permission (the Compose default has it). The tests refuse a normal developer database or a remote/production target; no reset or truncation of your existing database is used. For a manual persistence check, create a local test member, run `npm run db:down` and `npm run db:up`, restart Next.js if needed, then sign in again and confirm the same username remains.
 
-Verified locally: clean dependency installation, lint, TypeScript checks, 41 unit checks, 21 integration checks, and a production build with an intentionally unreachable database URL and unusable auth credentials. Both committed migrations applied locally; the authentication baseline also verified an empty database and persistence across `db:down`/`db:up`. Desktop/mobile rendering and authenticated HTML/RSC privacy and age-gate checks passed. Live Google browser sign-in and Resend delivery remain manual provider checks; a real Didit hosted round trip remains unverified. Read-only Didit setup diagnostics were performed without creating sessions. The Didit sample-media limitation below must also be resolved for a sample-only capture test.
+The authentication baseline verified an empty database and persistence across `db:down`/`db:up`. Desktop/mobile rendering and authenticated HTML/RSC privacy and age-gate checks were exercised. Live Google browser sign-in and Resend delivery remain manual provider checks; a real Didit hosted round trip remains unverified. Read-only Didit setup diagnostics were performed without creating sessions. The Didit sample-media limitation below must also be resolved for a sample-only capture test.
 
 With your provider credentials, also test a fresh email-code account followed by Google using the same **verified** email, then repeat in the opposite order with another test account. Both methods should reach the same member profile. An unverified Google email must not link to an existing account. Test an expired code, replaying an already-used code, three invalid attempts, an immediate resend, and a delivery failure. Confirm `/account` redirects signed-out users to `/sign-in` and members without a profile to `/onboarding/username`; username conflicts should let them try again without signing in again. A live Google flow and delivered email can only be verified with working provider credentials.
 
-Automated auth integration tests use the actual local PostgreSQL database, an in-memory email sender, and locally signed Google test tokens with a mocked public signing-key response. They exercise Better Auth's built-in signature verification and account linking; they do not prove a live Google browser consent flow or delivery through Resend. Do not run these fixtures against production.
+Automated auth integration tests use real PostgreSQL in a fresh disposable database, an in-memory email sender, and locally signed Google test tokens with a mocked public signing-key response. They exercise Better Auth's built-in signature verification and account linking; they do not prove a live Google browser consent flow or delivery through Resend.
 
 The login email stays in Better Auth's private records; provider names and photos are excluded from user and member profiles. Private OAuth records may retain signed provider claims. Built-in authenticated auth APIs serve the account owner's private authentication data; they are not public member responses. Member pages use a separate profile with an explicit public-field selection, a chosen username and neutral initials. PostgreSQL enforces the username rules and case-insensitive uniqueness, including concurrent submissions. Public names are never generated from login identity. There is no public member directory.
 
@@ -123,7 +124,7 @@ The shared header is in `components/site-header.tsx` and uses the supplied full 
 
 ## Test UK age verification locally (SMF-001)
 
-This ticket is a **local Didit sandbox pilot**. It never enables live checks or production member access. Existing usernames are retained; existing members start without an age pass. Google/email sign-in and the single-field username form are unchanged. After username selection, the server checks the current connection country: GB needs a private UK 18+ pass; unsupported or unknown countries remain locked and can sign out. An existing GB pass does not permit access after the current country changes to FR or unknown.
+This is a **Didit Sandbox pilot**, supporting localhost and an explicit Railway HTTPS test mode. It never enables live Didit checks. Existing usernames are retained; existing members start without an age pass. Google/email sign-in and the single-field username form are unchanged. After username selection, the server checks the current connection country: GB needs a private UK 18+ Sandbox pass; unsupported or unknown countries remain locked and can sign out. An existing GB pass does not permit access after the current connection country changes to FR or unknown.
 
 ### Configure Didit once
 
@@ -140,6 +141,7 @@ Use only Didit sample documents/test data. Didit's current sandbox docs explicit
 Use the existing root `.env` and keep the working Google/Resend settings. Add:
 
 ```dotenv
+AGE_VERIFICATION_MODE=local-sandbox
 AGE_VERIFICATION_DEV_COUNTRY=GB
 AGE_VERIFICATION_CHALLENGE_AGE=25
 DIDIT_API_KEY=<Sandbox application API key>
@@ -161,13 +163,21 @@ Open `http://localhost:3000/sign-in`, sign in with Google or an email code, and 
 
 To test **FR**, change `AGE_VERIFICATION_DEV_COUNTRY=FR`, restart Next.js and visit `/account`: the UK-only explanation and sign-out appear and zero provider sessions are created. Unset the value and leave the edge configuration absent to test **unknown**. The override works only with `NODE_ENV=development`, a loopback `BETTER_AUTH_URL`, and no Railway environment flag. It cannot unlock a production build or a deployed service.
 
-Hosted links are requested for one hour; a confirmed private Sandbox pass lasts 24 hours. A pending attempt is not replaced just because its local timer elapses: the server must confirm a terminal provider result. An interrupted create can be retried after 30 seconds using the same opaque reference and Didit's unfinished-session idempotency. Result rechecks are limited to one per 15 seconds and never create sessions. The published workflow and Sandbox mode are attested before reserving a check or accepting a stored pass.
+Hosted links are requested for one hour; a confirmed private Sandbox pass lasts 24 hours. A Railway pass is also scoped to the hosted mode and its canonical HTTPS origin, so a copied localhost pass or a pass for another website does not unlock it. A pending attempt is not replaced just because its local timer elapses: the server must confirm a terminal provider result. An interrupted create can be retried after 30 seconds using the same opaque reference and Didit's unfinished-session idempotency. Result rechecks are limited to one per 15 seconds and never create sessions. The published workflow and Sandbox mode are attested before reserving a check or accepting a stored pass.
+
+If the configured workflow ID, pinned workflow version or challenge age changes, a previous attempt or pass cannot unlock the account. Once the new Sandbox configuration is confirmed, the age screen shows **Start a new age check**. Only pressing that button replaces the specific old attempt with a new opaque reference under the current policy; simultaneous tabs converge on one replacement. Old callbacks, decisions and interrupted-create writes cannot update the replacement. Viewing the page or checking the result creates no session. A genuine setup error still shows its setup diagnosis instead of a policy-change prompt.
+
+Browser returns are correlated using exactly one valid `verificationSessionId` matching the current member's stored session. An old, foreign, missing, malformed or duplicate session parameter causes a read-only landing redirect, with no decision poll or update of a replacement attempt. The callback's `status` never grants access; a matching return still requires the authoritative server-side decision. The explicit **Check result** action continues to check the member's current session.
 
 If **Check setup again** keeps showing the setup screen, run `npm run age:check` in PowerShell. This performs read-only checks and prints a specific safe diagnosis; it never creates a verification session. A **403 on the webhook metadata check** means the key needs Webhooks Read access (the complete integration also needs Workflows Read and Sessions Read/Write). An **empty webhook list** means the application mode cannot yet be confirmed: add the disabled Sandbox destination from step 4. Other diagnoses identify missing variables, unpublished/mismatched workflow versions, and unsupported workflow settings. Restart `npm run dev` after changing `.env`. Once setup passes, the page shows **Start age check**; clicking that button creates/resumes the hosted check and redirects to Didit. HTTP 200 from the setup action alone does not mean provider setup passed.
 
 If **Start age check** previously stayed on the page, restart the dev server and reload before retrying. The creation-response validator now accepts the documented response without `session_kind`; an explicit conflicting kind is still rejected, and authoritative decisions must identify a user session. This matches Didit's [hosted redirect guide and Next.js example](https://docs.didit.me/integration/web-sdks/web-redirect) and [Next.js starter](https://github.com/didit-protocol/didit-full-demo). An interrupted attempt keeps its opaque reference: after its 30-second lease, **Continue age check** can reuse the same unfinished provider session. No database reset is needed. Didit's `Awaiting User` status remains pending and can be continued.
 
-The repository currently has no trusted connection-country signal from Railway. For an authenticated edge, configure `AGE_VERIFICATION_EDGE_SECRET` on the server and have the edge **strip incoming copies and set both `x-smf-country` and `x-smf-edge-key`** using a private secret of at least 32 characters; prevent direct origin access that bypasses that edge. Without the matching secret and a recognised country the result is unknown. The app ignores arbitrary country headers, URL/form/cookie values, browser language, phone prefix, Railway region and `X-Railway-Edge`; it does not store raw IPs for this feature. This local sandbox implementation still refuses deployment-time verification even when an edge is configured.
+In Railway Sandbox mode, the app automatically looks up Railway's `X-Real-IP` using the explicit-IP [Country.is endpoint](https://country.is/), with support for public IPv4, IPv6 and IPv4-mapped IPv6. [Railway documents `X-Real-IP` as the client's address](https://docs.railway.com/networking/public-networking/specs-and-limits). Requests must reach the app through Railway's public edge; keep direct origin access unavailable. The app ignores arbitrary country headers, `X-Forwarded-For`, browser language, phone prefixes, Railway region and `X-Railway-Edge`.
+
+Country.is needs no API key and currently permits free commercial use. Only the IP and country response fields are used; no location, city, identity or account data is requested. The service receives the connection IP. The app does not log or persist the raw IP for this feature: its bounded in-memory cache uses salted hashes, expires known results after 60 seconds and failures after 5 seconds, and coalesces concurrent lookups. A three-second timeout, malformed/mismatched response, private address, missing trusted IP, rate limit or lookup outage returns unknown and keeps access locked. IP geolocation describes the connection's exit country; VPNs and roaming can affect it.
+
+If you place another proxy/CDN in front of Railway, `X-Real-IP` may identify that proxy instead of the visitor. Configure that edge to **strip incoming copies and set both `x-smf-country` and `x-smf-edge-key`**, and set `AGE_VERIFICATION_EDGE_SECRET` on the server to its private secret of at least 32 characters. This authenticated country assertion takes precedence; a configured secret with missing/invalid headers fails closed instead of locating the proxy. Leave this secret **empty for direct Railway traffic**. A secret value in Railway alone does not create proxy headers.
 
 ### Scenarios and checks
 
@@ -176,3 +186,68 @@ The repository currently has no trusted connection-country signal from Railway. 
 - **Fresh scenario without deleting the database:** sign out and use a different local test login email/Google test account, then choose a new username. Do not erase members or remove the PostgreSQL volume. Use the current check's retry/restart controls for recoverable inactive attempts; a new member is the simplest way to repeat the complete journey.
 
 The app stores only the private account/session reference, Sandbox scope, GB policy/version, status and timestamps. It never stores hosted links, estimated age, DOB, selfies, documents or full decision payloads. Didit-specific network calls are isolated in `lib/age-verification/didit.ts`; no Yoti integration is included.
+
+## Test Didit Sandbox on a public Railway website
+
+Deploy the normal production build (`npm run build`, then `npm start`) with these **server-side Railway Variables**. Keep the normal Next.js production runtime; never expose these values through `NEXT_PUBLIC_` variables.
+
+```dotenv
+AGE_VERIFICATION_MODE=railway-sandbox
+BETTER_AUTH_URL=https://your-public-website.example.com
+DIDIT_API_KEY=<Sandbox application API key>
+DIDIT_UK_WORKFLOW_ID=<published Sandbox age workflow stable UUID>
+DIDIT_UK_WORKFLOW_VERSION=<published version number>
+AGE_VERIFICATION_CHALLENGE_AGE=25
+```
+
+Replace the example URL with the actual HTTPS origin serving the app. Railway supplies `RAILWAY_ENVIRONMENT_ID` automatically; no additional country API key is needed. Keep the existing database, auth-secret, Google and Resend variables. Leave `AGE_VERIFICATION_EDGE_SECRET` empty unless an authenticated proxy is configured. `AGE_VERIFICATION_DEV_COUNTRY` is ignored on Railway.
+
+1. In the Didit **Sandbox application**, allow the exact website origin under redirects/allowed domains if an allowlist is configured. The app derives the browser return URL as `https://your-public-website.example.com/onboarding/age-verification/return`; no separate callback environment variable is required. Keep the disabled webhook destination used for Sandbox-mode metadata and the existing API key permissions. No public webhook receiver is needed.
+2. Register the website's `/api/auth/callback/google` address with Google if testing sign-in on a new test hostname. Apply migrations with the existing Railway pre-deploy `npm run db:deploy`, then redeploy after changing variables.
+3. Optionally run `npm run age:check` from Railway's runtime shell. This is read-only and confirms the provider/workflow configuration; it reports the configured country source, but a real visitor request is needed to determine that visitor's country.
+4. Sign in on the public website from your phone. A GB connection reaches a **Hosted sandbox testing** page. Only **Start age check** creates a Didit session; its hosted scenario picker stays available. Use the sample-data policy above. A confirmed simulated adult result returns to `/account` and its private invitation dashboard.
+5. Test a non-GB connection and unavailable/invalid country results: both keep protected content locked and start no session. Changing the hostname or switching between local and hosted modes requires a new scoped age check. Removing/invalidating the mode setting blocks access even for an existing Sandbox approval.
+
+The only supported modes are localhost development and explicit `railway-sandbox`. `disabled`, `live`, unrecognised values, insecure or internal origins, absent Railway runtime metadata or a live Didit key cannot enable verification. Sandbox results remain labelled as simulated and cannot establish live eligibility. Actual use of real live checks requires a separate implementation.
+
+Hosted-mode verification passed against the actual production build served over a test HTTPS origin with secure cookies and disposable PostgreSQL. Simulated Railway/Didit/Country.is responses exercised UK IPv4 and mobile IPv6 Start/return/account journeys, non-UK/unknown/lookup-failed requests, spoofed headers, disabled mode and live-key rejection. Separate real Country.is lookups of three public test addresses passed (UK IPv4, the service's documented IPv4 example and public IPv6). No real visitor IP was used for these checks, and no real Didit session or Railway deployment was created.
+
+## Private invitation drafts (SMF-002)
+
+After successful onboarding, `/account` remains the member dashboard and greets the member by their public username. With no drafts, its primary action is **Create your first invitation**, with a reminder that drafts are private. With drafts, it shows the most recently updated title and last-saved date, with **Continue editing** opening that draft directly. **My invitations** and **Create another invitation** are secondary links; sign-out remains available. The dashboard reads only the authenticated member's latest draft ID, title and update timestamp. Saving or deleting a draft also refreshes `/account`, so deleting the final draft restores the first-invitation prompt.
+
+An eligible member can create a private draft, save it, return to edit it, or delete it after confirmation. These routes require a current UK Sandbox age pass on every page request and every save/delete action:
+
+| Route | Purpose |
+| --- | --- |
+| `/invitations` | Only the signed-in member's drafts, most recently updated first. |
+| `/invitations/new` | Create a draft. |
+| `/invitations/[id]` | Reopen and edit an owned draft. |
+| `/invitations/[id]/delete` | Confirm deletion or choose Cancel to keep the draft. |
+
+Title and description are optional individually, but both cannot be blank after trimming. The server enforces 120 title characters and 3,000 description characters, matching the form limits. An empty title appears as **Untitled invitation**. Content is plain text, never HTML. The editor states **Only you can see this draft.** This milestone includes no sending, publishing, recipient selection, sharing links, discovery, messaging, uploads or notifications.
+
+The additive `20261209120000_invitation_drafts` migration creates a private `invitation_draft` table related to `MemberProfile`; it does not change existing usernames or age records. All list/detail/update/delete queries include the authenticated member's profile ID. Foreign and missing drafts have the same not-found result. Draft content is excluded from URLs, metadata, logs and shared caches.
+
+### Test locally in Windows PowerShell
+
+With Docker Desktop running and the existing root `.env` configured, run:
+
+```powershell
+npm run db:up
+npm run db:deploy
+npm run db:generate
+npm run age:check
+npm run dev
+```
+
+1. Sign in at `http://localhost:3000/sign-in`, keep or choose your username, and complete the age check using a suitable Didit sample-only scenario. A real hosted approval remains subject to the sample-media limitation described above. If the policy changed, choose **Start a new age check**; refreshing alone must not start one.
+2. From `/account`, choose **Create your first invitation** (or **Create another invitation** if you already have drafts). Try saving both fields blank; enter only a description and save. Return to `/account`: it should show **Untitled invitation**, a last-saved date and **Continue editing**. The list is available through **My invitations**.
+3. Sign out, sign back in with the same member and valid pass, reopen the draft, add a title and save. Open **Delete draft**, choose **Cancel** and confirm it is still present. Then confirm deletion and check the list feedback.
+4. Repeat with another verified test member: their list must be separate and the first member's draft URL must show the same not-found result as a nonexistent ID. A save or delete after the member's age pass expires or its policy changes must redirect to age onboarding and leave the draft unchanged.
+
+Run `npm run db:check`, `npm test`, `npm run test:integration`, `npm run typecheck`, `npm run lint` and `npm run build` for automated verification. The migration and integration commands use fresh disposable databases and never reset your developer database. Browser checks that use simulated Didit responses establish app behaviour only; they do not establish a real hosted Didit return or adult approval.
+
+Verification for these changes: **80 unit tests and 40 PostgreSQL integration checks passed**, together with fresh migration deployment/status/schema-drift checks, TypeScript, ESLint and the production build. The first build could not download the existing Google fonts in the restricted environment; it passed after network access was enabled. The browser journey passed create/reopen/edit/cancel/delete, sign-out/sign-in persistence, foreign/missing direct requests and action replays, malformed IDs, ignored owner overrides, and unchanged drafts after eligibility expired. Separate callback checks confirmed that only a matching current session polls and that old/foreign/invalid returns leave its replacement untouched. Dashboard checks passed empty/returning states, last-edit ordering, narrow private summaries, two-member isolation, and restoration of the first-invitation action after the final deletion and client navigation. Browser checks used simulated Didit responses and disposable databases; no development age bypass was added.
+
+Didit results are separate: **real read-only Sandbox setup passed** (`npm run age:check`); **real hosted browser return remains unverified**; **real hosted adult approval remains unverified**, because a suitable sample-only hosted capture path has not been established. The application supports the explicit Railway Sandbox mode described above; the actual deployed website and mobile-network round trip still need manual verification after deployment. Your existing developer database was not reset or migrated during verification.

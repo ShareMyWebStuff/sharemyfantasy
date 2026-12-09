@@ -11,6 +11,10 @@ const statusCopy: Record<AgeVerificationView["status"], { title: string; descrip
     title: "Age check needed",
     description: "Start the hosted Didit check when you are ready. No verification session is created just by viewing this page.",
   },
+  policy_changed: {
+    title: "A new age check is needed",
+    description: "The age-check policy has changed since your previous attempt. Access stays locked until you start and pass a new check under the current policy.",
+  },
   pending: {
     title: "Your check is pending",
     description: "Your check is not complete yet. Continue the same check, or request its latest result. Rechecking does not start another session.",
@@ -37,7 +41,7 @@ const statusCopy: Record<AgeVerificationView["status"], { title: string; descrip
   },
   verified: {
     title: "Age check passed",
-    description: "Your private adult pass has been confirmed for this local UK sandbox policy.",
+    description: "Your private test pass has been confirmed for this UK sandbox policy. Sandbox results are simulated.",
   },
   unsupported: {
     title: "This pilot is currently available in the UK",
@@ -48,8 +52,8 @@ const statusCopy: Record<AgeVerificationView["status"], { title: string; descrip
     description: "This pilot is currently available in the UK. We cannot unlock the member area without a trusted country result, and no age-check session will be started. You can sign out below.",
   },
   configuration_error: {
-    title: "The local age-check sandbox is not ready",
-    description: "The server could not confirm a usable sandbox configuration. Check the local setup guide, update the settings and reload this page. Access stays locked.",
+    title: "The age-check sandbox is not ready",
+    description: "The server could not confirm a usable sandbox configuration. Check the setup guide, update the settings and reload this page. Access stays locked.",
   },
   provider_unavailable: {
     title: "The age-check service is unavailable",
@@ -79,7 +83,7 @@ export function AgeVerificationControls({ initialState }: { initialState: AgeVer
 
   const copy = statusCopy[state.status];
   const resuming = ["pending", "in_review", "inconclusive"].includes(state.status);
-  const setupProblem = state.localSandbox && ["configuration_error", "provider_unavailable"].includes(state.status)
+  const setupProblem = ["configuration_error", "provider_unavailable"].includes(state.status)
     ? setupIssueMessage(state.setupIssue)
     : undefined;
 
@@ -93,19 +97,19 @@ export function AgeVerificationControls({ initialState }: { initialState: AgeVer
             <span className="font-semibold">Setup issue: </span>{setupProblem}
           </p>
         ) : null}
-        {state.localSandbox && state.status === "configuration_error" ? (
+        {state.status === "configuration_error" ? (
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             Once setup passes, choose <strong>Start age check</strong> to open Didit.
           </p>
         ) : null}
-        {!state.localSandbox ? (
+        {!state.sandbox ? (
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            This ticket enables local sandbox testing only. Verification cannot be started in this environment.
+            Sandbox checks are disabled on this server. You can sign out below.
           </p>
         ) : null}
       </div>
 
-      {state.localSandbox && (state.canStart || state.canRecheck) ? (
+      {state.sandbox && (state.canStart || state.canRecheck) ? (
         <p className="text-xs leading-5 text-muted-foreground">
           Use Didit sample data only. Do not upload real identity documents or other personal data in this test.
         </p>
@@ -113,7 +117,7 @@ export function AgeVerificationControls({ initialState }: { initialState: AgeVer
 
       {state.canStart ? (
         <Button type="submit" name="intent" value="start" disabled={pending || countingDown} className="h-11 w-full">
-          {pending ? "Please wait…" : countingDown ? `Try again in ${secondsRemaining}s` : resuming ? "Continue age check" : "Start age check"}
+          {pending ? "Please wait…" : countingDown ? `Try again in ${secondsRemaining}s` : state.status === "policy_changed" ? "Start a new age check" : resuming ? "Continue age check" : "Start age check"}
         </Button>
       ) : null}
 

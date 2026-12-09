@@ -4,6 +4,7 @@ import { generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto"
 import test from "node:test";
 import { createAppAuth } from "../../lib/auth-options";
 import { getPrisma } from "../../lib/prisma";
+import { assertDisposableDatabaseUrl } from "../../scripts/disposable-db.mjs";
 
 const origin = "http://localhost:3000";
 const googleClientId = "test-google-client";
@@ -11,11 +12,7 @@ const googleClientId = "test-google-client";
 type AuthBody = { code?: string; user?: { id: string } } | null;
 
 test("Better Auth integration: email codes, private identities, sessions and verified Google linking", async (suite) => {
-  const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
-  assert.ok(
-    ["localhost", "127.0.0.1"].includes(databaseUrl.hostname) && databaseUrl.pathname === "/sharemyfantasy",
-    "Integration tests only run against the local sharemyfantasy database.",
-  );
+  assertDisposableDatabaseUrl(process.env.DATABASE_URL);
 
   const prisma = getPrisma();
   const suffix = randomUUID().replaceAll("-", "");

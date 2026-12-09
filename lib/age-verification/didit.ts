@@ -1,6 +1,7 @@
 import "server-only";
 import type { DiditSetupIssue } from "./setup-issues";
 import { isSupportedAgeWorkflow } from "./workflow-policy";
+import { readAgeSandboxEnvironment } from "./environment";
 
 const API_ORIGIN = "https://verification.didit.me";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,7 +39,7 @@ type Environment = Readonly<Record<string, string | undefined>>;
 type JsonObject = Record<string, unknown>;
 
 function configurationError(setupIssue: DiditSetupIssue = "SANDBOX_MODE_UNCONFIRMED") {
-  return new DiditError("CONFIGURATION", "The local Didit sandbox is not configured or its sandbox mode could not be confirmed.", setupIssue);
+  return new DiditError("CONFIGURATION", "The Didit sandbox is not configured or its sandbox mode could not be confirmed.", setupIssue);
 }
 
 function invalidResponse() {
@@ -135,16 +136,9 @@ export function createDiditProvider({
   env = process.env,
   fetch: fetcher = globalThis.fetch,
 }: { env?: Environment; fetch?: typeof globalThis.fetch } = {}) {
-  const origin = (() => {
-    try { return new URL(env.BETTER_AUTH_URL ?? ""); } catch { throw configurationError("APP_ORIGIN"); }
-  })();
-  // This ticket cannot create or accept verifications in a deployed environment.
-  if (env.NODE_ENV !== "development" || env.RAILWAY_ENVIRONMENT_ID) throw configurationError("LOCAL_ONLY");
-  if (
-    !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) ||
-    !["http:", "https:"].includes(origin.protocol) || origin.username || origin.password ||
-    origin.pathname !== "/" || origin.search || origin.hash
-  ) throw configurationError("APP_ORIGIN");
+  const sandbox = readAgeSandboxEnvironment(env);
+  if (!sandbox) throw configurationError("LOCAL_ONLY");
+  const origin = new URL(sandbox.origin);
   const apiKey = env.DIDIT_API_KEY?.trim();
   const workflowId = env.DIDIT_UK_WORKFLOW_ID ?? "";
   const workflowVersion = Number(env.DIDIT_UK_WORKFLOW_VERSION);
@@ -262,6 +256,7 @@ export function createDiditProvider({
     workflowId,
     workflowVersion,
     challengeAge,
+    policyScope: sandbox.policyScope,
     // State reads and reservations also attest the workflow. A correctly
     // labelled sandbox key alone must not make a misconfigured workflow usable.
     confirmSandbox: confirmWorkflow,
@@ -269,7 +264,10 @@ export function createDiditProvider({
       if (!UUID.test(attemptId)) throw invalidResponse();
       let callback: URL;
       try { callback = new URL(callbackURL); } catch { throw configurationError(); }
-      if (callback.origin !== origin.origin || callback.pathname !== CALLBACK_PATH || callback.search || callback.hash) throw configurationError();
+      if (
+        callback.origin !== origin.origin || callback.pathname !== CALLBACK_PATH ||
+        callback.username || callback.password || callback.search || callback.hash
+      ) throw configurationError("APP_ORIGIN");
       await confirmWorkflow();
       const result = envelope(await request("/v3/session/", {
         workflow_id: workflowId,

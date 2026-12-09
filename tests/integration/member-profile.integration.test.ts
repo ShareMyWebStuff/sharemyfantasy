@@ -4,13 +4,10 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { getPrisma } from "../../lib/prisma";
 import { publicMemberSelect, usernameKey } from "../../lib/member-policy";
+import { assertDisposableDatabaseUrl } from "../../scripts/disposable-db.mjs";
 
 test("PostgreSQL enforces case-insensitive username uniqueness under concurrency and projects only public fields", async () => {
-  const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
-  assert.ok(
-    ["localhost", "127.0.0.1"].includes(databaseUrl.hostname) && databaseUrl.pathname === "/sharemyfantasy",
-    "Integration tests only run against the local sharemyfantasy database.",
-  );
+  assertDisposableDatabaseUrl(process.env.DATABASE_URL);
   const prisma = getPrisma();
   const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
   const userIds = ["member-test-a-" + suffix, "member-test-b-" + suffix];

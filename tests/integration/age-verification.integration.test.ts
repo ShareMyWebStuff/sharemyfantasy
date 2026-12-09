@@ -6,13 +6,10 @@ import test from "node:test";
 import { getPrisma } from "../../lib/prisma";
 import { publicMemberSelect } from "../../lib/member-policy";
 import { createAgeVerificationRepository } from "../../lib/age-verification/repository";
+import { assertDisposableDatabaseUrl } from "../../scripts/disposable-db.mjs";
 
 test("private age persistence arbitrates simultaneous attempts and rejects stale or foreign decisions", async (suite) => {
-  const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
-  assert.ok(
-    ["localhost", "127.0.0.1"].includes(databaseUrl.hostname) && databaseUrl.pathname === "/sharemyfantasy",
-    "Age integration fixtures may only use the local sharemyfantasy database.",
-  );
+  assertDisposableDatabaseUrl(process.env.DATABASE_URL);
   const prisma = getPrisma();
   const repository = createAgeVerificationRepository(prisma);
   const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -129,6 +126,76 @@ test("private age persistence arbitrates simultaneous attempts and rejects stale
       assert.equal(returning.claimed, false);
       assert.equal(returning.record.attemptId, replacementId);
       assert.equal(returning.record.status, "APPROVED");
+    });
+
+    await suite.test("changed-policy restarts atomically replace active rows and reject late old writes", async () => {
+      let caseNumber = 0;
+      for (const oldStatus of ["CREATING", "PENDING", "IN_REVIEW", "APPROVED"] as const) {
+        for (const change of ["workflow", "version", "challenge"] as const) {
+          const userId = `age-policy-test-${suffix}-${caseNumber}`;
+          const chosenUsername = `Keep_${suffix}_${caseNumber++}`;
+          ids.push(userId);
+          await prisma.user.create({ data: { id: userId, name: "", email: `${userId}@example.test`, emailVerified: true } });
+          await prisma.memberProfile.create({ data: { userId, username: chosenUsername, usernameKey: chosenUsername.toLowerCase() } });
+          const initial = {
+            ...input, userId, policyVersion: "uk-18-v1:workflow-1:challenge-25",
+            workflowId: "initial-workflow-" + suffix,
+          };
+          const original = await repository.reserveAgeVerification(initial);
+          const oldAttemptId = original.record.attemptId;
+          const oldSessionId = randomUUID();
+          const oldCheckedAt = new Date(now.getTime() + 1_000);
+          if (oldStatus !== "CREATING") {
+            assert.equal(await repository.attachAgeSession({ userId, attemptId: oldAttemptId, sessionId: oldSessionId, expiresAt: input.expiresAt }), true);
+            if (oldStatus !== "PENDING") {
+              assert.equal((await repository.claimDecisionCheck({ userId, attemptId: oldAttemptId, now: oldCheckedAt, cooldownMs: 15_000 })).claimed, true);
+              assert.equal(await repository.applyAgeDecision({ userId, attemptId: oldAttemptId, sessionId: oldSessionId, checkedAt: oldCheckedAt, status: oldStatus }), true);
+            }
+          }
+          // Leave an old poll in flight before the policy change.
+          if (oldStatus === "PENDING" || oldStatus === "IN_REVIEW") {
+            assert.equal((await repository.claimDecisionCheck({ userId, attemptId: oldAttemptId, now: new Date(now.getTime() + 20_000), cooldownMs: 15_000 })).claimed, true);
+          }
+          const replacementInput = {
+            ...initial,
+            workflowId: change === "workflow" ? "replacement-workflow-" + suffix : initial.workflowId,
+            policyVersion: change === "version" ? "uk-18-v1:workflow-2:challenge-25" :
+              change === "challenge" ? "uk-18-v1:workflow-1:challenge-30" : initial.policyVersion,
+            now: new Date(now.getTime() + 21_000),
+          };
+          assert.equal((await repository.reserveAgeVerification(replacementInput)).claimed, false);
+          assert.equal((await repository.getCurrentAgeVerification(userId))?.attemptId, oldAttemptId);
+          // A different member's stale reference never targets this member.
+          assert.equal((await repository.reserveAgeVerification({ ...replacementInput, userId: ids[1], replaceAttemptId: oldAttemptId })).claimed, false);
+          const restarted = await Promise.all(Array.from({ length: 6 }, () => repository.reserveAgeVerification({
+            ...replacementInput, replaceAttemptId: oldAttemptId,
+          })));
+          assert.equal(restarted.filter((result) => result.claimed).length, 1);
+          const replacement = restarted.find((result) => result.claimed)!.record;
+          assert.notEqual(replacement.attemptId, oldAttemptId);
+          assert.equal(new Set(restarted.map((result) => result.record.attemptId)).size, 1);
+          assert.equal(replacement.workflowId, replacementInput.workflowId);
+          assert.equal(replacement.policyVersion, replacementInput.policyVersion);
+          assert.equal(replacement.sessionId, null);
+          assert.equal(replacement.status, "CREATING");
+
+          assert.equal(await repository.attachAgeSession({ userId, attemptId: oldAttemptId, sessionId: oldSessionId, expiresAt: input.expiresAt }), false);
+          assert.equal(await repository.applyAgeDecision({ userId, attemptId: oldAttemptId, sessionId: oldSessionId, checkedAt: new Date(now.getTime() + 20_000), status: "APPROVED" }), false);
+          assert.equal((await repository.claimDecisionCheck({ userId, attemptId: oldAttemptId, now: new Date(now.getTime() + 40_000), cooldownMs: 15_000 })).claimed, false);
+          const newSessionId = randomUUID();
+          assert.equal(await repository.attachAgeSession({ userId, attemptId: replacement.attemptId, sessionId: newSessionId, expiresAt: input.expiresAt }), true);
+          // Current-policy PENDING still cannot rotate on repeated starts.
+          assert.equal((await repository.reserveAgeVerification({ ...replacementInput, replaceAttemptId: replacement.attemptId, now: new Date(now.getTime() + 200_000) })).claimed, false);
+          const checkedAt = new Date(now.getTime() + 201_000);
+          assert.equal((await repository.claimDecisionCheck({ userId, attemptId: replacement.attemptId, now: checkedAt, cooldownMs: 15_000 })).claimed, true);
+          assert.equal(await repository.applyAgeDecision({ userId, attemptId: replacement.attemptId, sessionId: newSessionId, checkedAt, status: "APPROVED", expiresAt: input.expiresAt }), true);
+          const approved = await repository.getCurrentAgeVerification(userId);
+          assert.equal(approved?.attemptId, replacement.attemptId);
+          assert.equal(approved?.status, "APPROVED");
+          assert.equal(approved?.policyVersion, replacementInput.policyVersion);
+          assert.equal((await prisma.memberProfile.findUnique({ where: { userId }, select: publicMemberSelect }))?.username, chosenUsername);
+        }
+      }
     });
 
     await suite.test("database constraints exclude live/unsupported records and store only minimal private state", async () => {

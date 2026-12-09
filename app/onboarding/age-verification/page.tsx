@@ -23,9 +23,14 @@ async function AgeVerificationContent() {
   return (
     <AuthPanel>
       <div className="mb-6 space-y-3">
-        {state.localSandbox ? (
+        {state.sandbox ? (
           <p className="inline-flex rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-            Local sandbox testing
+            {state.hostedSandbox ? "Hosted sandbox testing" : "Local sandbox testing"}
+          </p>
+        ) : null}
+        {state.sandbox ? (
+          <p className="text-xs leading-5 text-muted-foreground">
+            Test mode: Didit results are simulated. This does not establish a live age-verification pass.
           </p>
         ) : null}
         <h1 className="text-2xl font-semibold tracking-tight">Verify you are 18 or over</h1>
@@ -37,6 +42,12 @@ async function AgeVerificationContent() {
           We do not keep your selfie, identity documents, date of birth or estimated age.
           Your chosen username stays your public identity.
         </p>
+        {state.hostedSandbox && !process.env.AGE_VERIFICATION_EDGE_SECRET ? (
+          <p className="text-xs leading-5 text-muted-foreground">
+            Country.is uses your connection&apos;s IP address to identify the country for this UK pilot.
+            We do not store your IP address for this country check.
+          </p>
+        ) : null}
       </div>
       <AgeVerificationControls key={JSON.stringify(state)} initialState={state} />
       <div className="mt-6 border-t border-border pt-6">

@@ -119,14 +119,21 @@ export function createAgeVerificationRepository(prisma: PrismaClient) {
     }
 
     if (input.replaceAttemptId) {
-      // Only an explicitly requested terminal retry may rotate the reference.
-      // A pending/review/ambiguous provider session cannot be replaced by a
-      // local timeout, stale tab, or a new configuration.
+      // An explicit start may retry a terminal result or replace the expected
+      // old-policy attempt. The comparison is in the same atomic write as the
+      // member/attempt match: a concurrent tab cannot replace its winner, and
+      // local time passing cannot rotate a current-policy active reference.
       const result = await prisma.ageVerification.updateMany({
         where: {
           userId: input.userId,
           attemptId: input.replaceAttemptId,
-          status: { in: terminalStatuses },
+          environment: input.environment,
+          country: input.country,
+          OR: [
+            { status: { in: terminalStatuses } },
+            { workflowId: { not: input.workflowId } },
+            { policyVersion: { not: input.policyVersion } },
+          ],
         },
         data: next,
       });

@@ -82,13 +82,14 @@ model RateLimit {
 }
 
 model MemberProfile {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username    String   @db.VarChar(24)
-  usernameKey String   @unique @db.VarChar(24)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String            @id @default(cuid())
+  userId           String            @unique
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username         String            @db.VarChar(24)
+  usernameKey      String            @unique @db.VarChar(24)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  invitationDrafts InvitationDraft[]
 
   // The migration also CHECKs the format and usernameKey = lower(username).
   // Keep those checks when creating future migrations: they enforce the
@@ -115,4 +116,20 @@ model AgeVerification {
 
   // The migration CHECKs sandbox-only/GB scope and the normalized status list.
   @@map("age_verification")
+}
+
+// Private drafts belong to a public member profile; login identity is never
+// copied into invitation content. Every repository lookup scopes by memberId.
+model InvitationDraft {
+  id          String        @id @default(cuid())
+  title       String        @default("") @db.VarChar(120)
+  description String        @default("") @db.VarChar(3000)
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // The migration CHECKs that the two fields are not both blank.
+  @@index([memberId, updatedAt(sort: Desc)])
+  @@map("invitation_draft")
 }
