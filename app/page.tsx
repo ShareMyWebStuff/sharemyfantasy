@@ -179,6 +179,9 @@ export default function Home() {
       </section>
       <footer className={`${styles.container} ${styles.footer}`}>
         <span>ShareMyFantasy</span>
+        <Link href="/business" prefetch={false} className="underline underline-offset-4">
+          List your venue or holiday
+        </Link>
         <span>For adults 18+. At your pace.</span>
       </footer>
     </main>

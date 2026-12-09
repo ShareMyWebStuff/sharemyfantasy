@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthLoading, AuthPanel } from "@/components/auth/auth-panel";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { getMemberLandingPath, getMemberProfile, getSignedInUser } from "@/lib/members";
+import { signInDestination } from "@/lib/auth-destination";
 
 export const metadata: Metadata = {
   title: "Sign in | ShareMyFantasy",
@@ -11,16 +12,18 @@ export const metadata: Metadata = {
 };
 
 type SignInPageProps = {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{ error?: string | string[]; next?: string | string[] }>;
 };
 
 async function SignInContent({ searchParams }: SignInPageProps) {
+  const params = await searchParams;
+  const destination = signInDestination(params.next);
   const identity = await getSignedInUser();
   if (identity) {
+    if (destination !== "/account") redirect(destination);
     const member = await getMemberProfile(identity.userId);
     redirect(member ? await getMemberLandingPath(identity.userId) : "/onboarding/username");
   }
-  const params = await searchParams;
 
   return (
     <AuthPanel>
@@ -29,8 +32,14 @@ async function SignInContent({ searchParams }: SignInPageProps) {
         <p className="text-sm leading-6 text-muted-foreground">
           Welcome to ShareMyFantasy. Sign in or create an account with an email code or Google.
         </p>
+        {destination === "/business" ? (
+          <p className="text-sm leading-6 text-muted-foreground">
+            You’ll return to business applications after signing in. Joining as a
+            business contact doesn’t create a public dating profile.
+          </p>
+        ) : null}
       </div>
-      <SignInForm callbackFailed={Boolean(params.error)} />
+      <SignInForm callbackFailed={Boolean(params.error)} destination={destination} />
     </AuthPanel>
   );
 }

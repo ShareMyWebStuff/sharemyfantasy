@@ -6,6 +6,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { requireEligibleMember } from "@/lib/members";
 import { createInvitationRepository } from "@/lib/invitations/repository";
+import { AccountAreaNavigation } from "@/components/account-area-navigation";
 
 export const metadata: Metadata = {
   title: "Your dashboard | ShareMyFantasy",
@@ -64,6 +65,7 @@ async function AccountContent() {
         </Button>
       )}
       <div className="mt-6 border-t border-border pt-6">
+        <div className="mb-5"><AccountAreaNavigation /></div>
         <SignOutButton />
       </div>
     </AuthPanel>

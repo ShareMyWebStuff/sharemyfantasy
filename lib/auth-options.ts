@@ -2,10 +2,11 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { emailOTP } from "better-auth/plugins";
+import { admin, emailOTP, organization } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { AuthEnvironment } from "./auth-environment";
+import { businessAccess, businessRoles, platformAccess, platformRoles } from "./auth-access";
 
 type AuthDependencies = {
   prisma: PrismaClient;
@@ -67,12 +68,21 @@ export function createAppAuth({ prisma, environment, sendCode }: AuthDependencie
     },
     databaseHooks: {
       user: {
-        create: { before: async (user) => ({ data: { ...user, name: "", image: null } }) },
+        create: { before: async (user) => ({ data: { ...user, name: "", image: null, role: "user", banned: false, banReason: null, banExpires: null } }) },
         update: { before: async (user) => ({ data: { ...user, name: "", image: null } }) },
       },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Business approval and scoped staff management use application server
+        // actions. Generic plugin routes must not become alternate creation,
+        // role-management, impersonation or private staff-directory APIs.
+        if (ctx.path?.startsWith("/admin/") || ctx.path?.startsWith("/organization/")) {
+          throw new APIError("FORBIDDEN", { message: "Use the application's approved business workflow." });
+        }
+        if (ctx.body && ["role", "banned", "banReason", "banExpires", "impersonatedBy", "activeOrganizationId"].some((field) => Object.hasOwn(ctx.body, field))) {
+          throw new APIError("BAD_REQUEST", { message: "Account privileges cannot be supplied by a public form." });
+        }
         if (ctx.path === "/email-otp/send-verification-otp" && ctx.body?.type !== "sign-in") {
           throw new APIError("BAD_REQUEST", { message: "Only sign-in codes are supported." });
         }
@@ -93,6 +103,23 @@ export function createAppAuth({ prisma, environment, sendCode }: AuthDependencie
     // Suppress library error payloads that could include login identifiers.
     logger: { disabled: true },
     plugins: [
+      admin({ defaultRole: "user", adminRoles: ["admin"], ac: platformAccess, roles: platformRoles }),
+      organization({
+        allowUserToCreateOrganization: false,
+        creatorRole: "owner",
+        ac: businessAccess,
+        roles: businessRoles,
+        organizationHooks: {
+          // Also close the plugin's server-only userId creation path. Approved
+          // organisations and their initial owner are one application DB txn.
+          beforeCreateOrganization: async () => {
+            throw new APIError("FORBIDDEN", { message: "Business approval is required." });
+          },
+          beforeAddMember: async () => {
+            throw new APIError("FORBIDDEN", { message: "Use the owner staff-management workflow." });
+          },
+        },
+      }),
       emailOTP({
         otpLength: 6,
         expiresIn: 300,

@@ -239,6 +239,7 @@ test("Better Auth integration: email codes, private identities, sessions and ver
       assert.equal((await prisma.memberProfile.findUnique({ where: { userId: firstId } }))?.id, profile.id);
       assert.equal(await prisma.account.count({ where: { userId: firstId, providerId: "google" } }), 1);
       const privateUser = await prisma.user.findUnique({ where: { id: firstId } });
+      assert.equal(privateUser?.role, "user", "Email/Google linking must retain ordinary platform access.");
       assert.equal(privateUser?.name, "");
       assert.equal(privateUser?.image, null);
     });
@@ -258,6 +259,7 @@ test("Better Auth integration: email codes, private identities, sessions and ver
       assert.equal(await prisma.memberProfile.count({ where: { userId: firstId } }), 1);
       assert.equal((await prisma.memberProfile.findUnique({ where: { userId: firstId } }))?.id, profile.id);
       const privateUser = await prisma.user.findUnique({ where: { id: firstId } });
+      assert.equal(privateUser?.role, "user", "A first Google registration must receive ordinary platform access.");
       assert.equal(privateUser?.name, "");
       assert.equal(privateUser?.image, null);
     });

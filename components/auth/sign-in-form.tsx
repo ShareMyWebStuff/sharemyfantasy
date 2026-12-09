@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { signInErrorDestination, type SignInDestination } from "@/lib/auth-destination";
 
 const COOLDOWN_KEY = "sharemyfantasy.email-code-request";
 const RESEND_DELAY_MS = 60_000;
@@ -62,7 +63,10 @@ function feedback(error: AuthError, sending: boolean) {
     : "We couldn't verify that code. Try again or request a new one.";
 }
 
-export function SignInForm({ callbackFailed }: { callbackFailed: boolean }) {
+export function SignInForm({ callbackFailed, destination = "/account" }: {
+  callbackFailed: boolean;
+  destination?: SignInDestination;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -149,7 +153,7 @@ export function SignInForm({ callbackFailed }: { callbackFailed: boolean }) {
         return;
       }
       rememberRequest(null);
-      router.replace("/account");
+      router.replace(destination);
       router.refresh();
     } catch {
       setError("We couldn't complete sign-in. Check your connection and try again.");
@@ -166,8 +170,8 @@ export function SignInForm({ callbackFailed }: { callbackFailed: boolean }) {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/account",
-        errorCallbackURL: "/sign-in?error=sign_in_failed",
+        callbackURL: destination,
+        errorCallbackURL: signInErrorDestination(destination),
       });
       if (result.error) {
         setError("Google sign-in is unavailable right now. Try again or continue with email.");

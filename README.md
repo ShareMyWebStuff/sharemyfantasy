@@ -251,3 +251,72 @@ Run `npm run db:check`, `npm test`, `npm run test:integration`, `npm run typeche
 Verification for these changes: **80 unit tests and 40 PostgreSQL integration checks passed**, together with fresh migration deployment/status/schema-drift checks, TypeScript, ESLint and the production build. The first build could not download the existing Google fonts in the restricted environment; it passed after network access was enabled. The browser journey passed create/reopen/edit/cancel/delete, sign-out/sign-in persistence, foreign/missing direct requests and action replays, malformed IDs, ignored owner overrides, and unchanged drafts after eligibility expired. Separate callback checks confirmed that only a matching current session polls and that old/foreign/invalid returns leave its replacement untouched. Dashboard checks passed empty/returning states, last-edit ordering, narrow private summaries, two-member isolation, and restoration of the first-invitation action after the final deletion and client navigation. Browser checks used simulated Didit responses and disposable databases; no development age bypass was added.
 
 Didit results are separate: **real read-only Sandbox setup passed** (`npm run age:check`); **real hosted browser return remains unverified**; **real hosted adult approval remains unverified**, because a suitable sample-only hosted capture path has not been established. The application supports the explicit Railway Sandbox mode described above; the actual deployed website and mobile-network round trip still need manual verification after deployment. Your existing developer database was not reset or migrated during verification.
+
+## Account roles and business applications
+
+The installed Better Auth **1.7.30** [Admin](https://better-auth.com/docs/plugins/admin) and [Organization](https://better-auth.com/docs/plugins/organization) plugins are configured alongside the existing Google and email-code authentication. Their installed types and implementation were checked when adding the schema and permissions.
+
+- The ordinary platform role is `user`, displayed as **Member**. Existing accounts receive this default through the additive migration, and both registration methods create ordinary users. No first-user promotion occurs.
+- **Admin** is explicitly granted to an existing verified, non-banned user by immutable user ID using the operator command below. Admin permissions cover business application review only. Generic user administration, web role grants and impersonation endpoints are disabled.
+- **Venue Partner** means current membership of a business, independent of platform role. Businesses use Organization records and their `owner`/`member` roles, displayed as **Owner**/**Staff**. A person can belong to several businesses; each business can have several staff.
+- Business authentication does not create a `MemberProfile` or publish a dating identity. Entering `/account` or invitation routes still requires the same username, country and age eligibility as before, including for Admins and Venue Partners. Administration never grants access to another person's private drafts.
+
+The homepage keeps **Join free** as its main member CTA and adds **List your venue or holiday** in the footer. `/business` sends a guest to `/sign-in?next=%2Fbusiness`; Google and email-code sign-in both return there. Only the fixed `/business` and `/admin` destinations are accepted by the sign-in return parameter. Other values retain the normal `/account` onboarding journey.
+
+An authenticated contact can **Apply to list your business**, choosing hotel/venue, holiday provider or commercial event organiser. The page shows their own applications and statuses. A retry for the same applicant and normalized business name returns the original application, including its reviewed status; it does not replace the request or reset its timestamps. Different business names allow the same person to apply for more than one business.
+
+An Admin can approve or decline a pending application. Approval locks the request and checks current Admin access, then creates the Organization, applicant's owner membership and approved status in one PostgreSQL transaction. Concurrent clicks and repeated approval cannot create duplicate businesses; a conflicting terminal decision cannot overwrite the original review. Ordinary users cannot call an alternate Organization creation endpoint: both the plugin's user creation setting and its server creation hook reject that path. Generic `/api/auth/admin/*` and `/api/auth/organization/*` endpoints are closed; application actions expose only the scoped operations implemented here.
+
+Business pages fetch the specific organization through the signed-in person's current membership. An active-organization session field or submitted business ID grants no access by itself. Only that business's owner can add an existing verified contact as **Staff**, using the contact ID shown on their private `/business` page, or remove staff. These actions cannot add owners, remove owners, change platform roles or operate on another business. Removing staff revokes access on their next request, including with an old active-organization ID. Business screens show business names and roles, without dating usernames, personal email addresses or invitation content. The owner-only staff panel uses private contact IDs rather than an email directory.
+
+There are no public venue listings, payments, bookings, advertising, email staff invitations or moderation queues in this release. Moderator is not an implemented role.
+
+### Added routes
+
+| Route | Access and purpose |
+| --- | --- |
+| `/business` | Verified login; apply, check own status, select an owned/staff business and copy your private business contact ID. |
+| `/business/[id]` | Current membership in this specific business; shows business name and own role. |
+| `/business/[id]/staff` | Current owner of this specific business; add existing verified contacts and remove staff. |
+| `/admin` | Current platform Admin only; review business applications. |
+
+### Windows PowerShell walkthrough
+
+1. With the existing root `.env` configured and PostgreSQL running, apply the new additive migration and regenerate Prisma. Restart any development server after these commands. Do not use a database reset to install these changes.
+
+   ```powershell
+   npm run db:deploy
+   npm run db:generate
+   npm run dev
+   ```
+
+2. Open `http://localhost:3000/business` and sign in with the intended operator's email code or Google account. Copy **Your business contact ID**. This is the immutable user ID; an email address or public username is not accepted by the grant command. In a second PowerShell terminal, replace the placeholder and run:
+
+   ```powershell
+   npm run auth:grant-admin -- --user-id 'copied-verified-user-id'
+   ```
+
+   This is an operator-only database command; keep it on a trusted server/terminal. It safely repeats for the same verified ID and refuses unknown, unverified or banned users. It changes no business ownership or member eligibility. On Railway, run it in the service's runtime shell against that service's configured database. No automatic role grants are part of deployment.
+
+3. In another browser/private window, sign in at `/business` as the applicant. Enter a business name and type, submit, and check **Awaiting review**. Submit the same name again to confirm there is still one application. Choosing a dating username or completing an age check is not required to apply.
+
+4. As the operator, reload `http://localhost:3000/admin` and approve the application. Try a second application with a different name and decline it to check both outcomes.
+
+5. As the applicant, choose **Check application status** at `/business`. Open the approved business and confirm **Venue Partner** and **Owner**. The declined application remains visible with its status. Use a colleague's own business contact ID to add them from **Manage staff**; check they see **Staff**, cannot manage staff themselves, and lose access after removal. Follow **Personal member area** to confirm the ordinary username and age/country gates still apply.
+
+### Verification
+
+Run the normal checks and the populated-database upgrade check:
+
+```powershell
+npm test
+npm run test:integration
+node scripts/check-business-migration.mjs
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The integration runner verifies fresh migration deployment, committed migration status and schema drift in a disposable PostgreSQL database. The separate upgrade check creates another disposable database, applies the three earlier migrations, seeds synthetic accounts/sessions/usernames/age checks/private drafts, then verifies the new migration preserves every old column value and gives existing users ordinary access. Neither command migrates or resets the developer database. Real public email delivery, Google consent/callback configuration and Railway deployment still require the normal environment checks; no role migration changes the existing Sandbox-only age-verification limitation.
+
+Verified for this change: **88 unit tests and 55 PostgreSQL integration checks passed**, along with migration deployment/status/drift, the populated legacy-database upgrade check, ESLint, TypeScript and the production build. Browser checks passed the footer/business sign-in return, first-time email-code registration without a dating profile, Google callback destination, all business types and duplicate submissions, the actual operator Admin command, approval/decline and replay, two-business access, owner staff management, immediate removal, direct cross-business/Admin action rejection, ordinary member age gating and private-draft read/update/delete isolation. Browser/provider tests used isolated fixtures and disposable databases; no real operator role was granted, and no developer database was migrated or reset.

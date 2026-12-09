@@ -11,6 +11,7 @@
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
     "test:integration": "node scripts/run-integration.mjs",
     "auth:secret": "node scripts/auth-secret.mjs",
+    "auth:grant-admin": "node --conditions=react-server --import tsx scripts/grant-admin.ts",
     "age:check": "node --conditions=react-server --import tsx scripts/check-age-setup.ts",
     "db:up": "docker compose --env-file .env up -d --wait db",
     "db:down": "docker compose --env-file .env down",
