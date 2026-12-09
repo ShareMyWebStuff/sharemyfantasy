@@ -21,7 +21,7 @@ npm run db:generate
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), choose **Sign in**, then test email and Google sign-in. Only PostgreSQL runs in Docker; Next.js runs on your computer. On macOS/Linux, replace `Copy-Item .env.example .env` with `cp .env.example .env`; the npm commands are the same.
+Open [http://localhost:3000](http://localhost:3000), choose **Sign in**, then test email and Google sign-in. PostgreSQL runs in Docker; Next.js runs on your computer. Private photos optionally add Garage in Docker, as described below. On macOS/Linux, replace `Copy-Item .env.example .env` with `cp .env.example .env`; the npm commands are the same.
 
 If port 5432 is in use, set `POSTGRES_PORT=5433` **and** change the port in `.env`'s `DATABASE_URL` to `5433` before starting the database. The port is bound to `127.0.0.1`, not exposed to your network. Local database defaults are for development; production uses Railway's generated credentials.
 
@@ -335,7 +335,7 @@ The member pages use one shared navbar: the brand opens `/dashboard`, followed b
 | `/chat-rooms` | Chat rooms heading only. |
 | `/profile` | Own username/initials, owner-only profile details, editing, sign-out, and the existing secondary business/Admin area links where available. |
 
-All four member destinations call `requireEligibleMember()` themselves. Invitation pages and server actions retain the same guard and owner-scoped data access. The shared navbar reads only the public username for initials; it is not an authorization boundary. No email address, Google name/photo or age-verification details become member identity. The `(member)` directory is a Next.js route group and adds no URL prefix. This ticket adds no database migration.
+All four member destinations call `requireEligibleMember()` themselves. Invitation pages and server actions retain the same guard and owner-scoped data access. The shared navbar uses the public username for initials and, when permitted, the member's chosen photo; it is not an authorization boundary. No email address, Google name/photo or age-verification details become member identity. The `(member)` directory is a Next.js route group and adds no URL prefix. The navigation ticket adds no database migration.
 
 To check locally with the existing database and Sandbox configuration, sign in normally and complete username/age onboarding. Confirm `/dashboard` is the landing page and `/account` forwards there. Visit each navbar destination; create a draft, return through Dashboard, continue editing, save, delete the final draft, and check **Create your first invitation** returns. **My profile** provides sign-out. Business sign-in with `next=/business` continues its separate application journey. Messages and chat functionality remain outside this ticket; editable profile details are described below.
 
@@ -367,8 +367,14 @@ npm run db:generate
 npm run dev
 ```
 
-Open `/profile` as an eligible member. Add details, save and refresh, then edit and cancel a change. Save a cleared field, then clear all fields and selections to check the initial state returns. Repeat with a second member to confirm their view and saves remain separate. Only `/profile` and `/profile/edit` are provided: photos, discovery, public profile URLs, partner linking and messaging are outside this feature.
+Open `/profile` as an eligible member. Add details, save and refresh, then edit and cancel a change. Save a cleared field, then clear all fields and selections to check the initial state returns. Repeat with a second member to confirm their view and saves remain separate. The profile-details feature provides `/profile` and `/profile/edit`; photo management is described below. Discovery, public profile URLs, partner linking and messaging remain outside these features.
 
 Run the normal unit/integration/typecheck/lint/build commands. `npm run test:integration` includes fresh migration deployment, migration status and schema drift in a disposable database. `node scripts/check-profile-migration.mjs` separately checks a populated database upgraded from the four earlier migrations, including the new empty defaults and preservation of all existing records. These checks never migrate or reset the working database.
 
 Verified for editable profiles: **94 unit tests and 62 PostgreSQL integration checks passed**, together with fresh migration deployment/status/drift, the populated profile-upgrade preservation check, ESLint, TypeScript and the production build. Browser checks passed save/refresh/reopen, prepopulation, Cancel, field/all clearing, input limits and error-value preservation, keyboard use, desktop/320px layout, plaintext rendering, two-member forged-ID isolation, private-data exclusion from other surfaces, and an expired-after-opening editor save rejected without changing its stored content or timestamp. Browser authentication/age responses used fixtures; deployed Google/email delivery and the Didit journey still need environment verification. The working database was not migrated or reset during these checks.
+
+## Private profile photos
+
+Eligible members can add up to six photos, choose their main photo and save a separate audience for each at `/profile/photos`. New photos start as **Only me**. Existing profile text remains owner-only. Processed images, thumbnails and avatars use protected, uncached routes with current member eligibility and photo-permission checks.
+
+See [private-photo setup and testing](docs/photos.md) for the optional local Garage service (`npm run photos:up`, `npm run photos:check`), exact Railway bucket variables, storage behavior and the Windows PowerShell two-account walkthrough.

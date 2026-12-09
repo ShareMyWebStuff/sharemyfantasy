@@ -1,0 +1,48 @@
+.heading, .sectionHeading, .photoHeading { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-weight: 400; }
+.heading { color: var(--brand-plum); font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15; letter-spacing: -0.025em; }
+.sectionHeading { font-size: 1.5rem; line-height: 1.3; }
+.intro { max-width: 42rem; margin-top: 1rem; color: var(--muted-foreground); font-size: 0.9375rem; line-height: 1.8; }
+.panel { margin-top: 1.75rem; border: 1px solid var(--border); border-radius: 1rem; padding: clamp(1.25rem, 4vw, 2rem); background: #fffcf7; }
+.help { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.7; }
+.help + .help { margin-top: 0.5rem; }
+.upload { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 1.25rem; }
+.file { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: 0.5rem; background: var(--background); padding: 0.5rem; font-size: 0.875rem; }
+.file::file-selector-button { min-height: 2.5rem; margin-right: 0.75rem; border: 0; border-radius: 0.25rem; padding: 0.5rem 0.75rem; background: var(--secondary); color: var(--foreground); font: inherit; cursor: pointer; }
+.file:focus-visible, .select:focus-visible, .usernameInput:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+.card { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 1rem; background: #fffcf7; }
+.thumbnail { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--secondary); }
+.cardBody { padding: 1.25rem; }
+.cardHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.photoHeading { font-size: 1.375rem; line-height: 1.3; }
+.mainLabel { border-radius: 1rem; padding: 0.2rem 0.6rem; background: var(--secondary); color: var(--foreground); font-size: 0.75rem; line-height: 1.5; }
+.audienceLabel { color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.6; }
+.audienceForm { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.25rem; }
+.label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; line-height: 1.6; }
+.select, .usernameInput { width: 100%; min-height: 2.75rem; min-width: 0; border: 1px solid var(--input); border-radius: 0.5rem; background: var(--background); padding: 0.6rem 0.7rem; color: var(--foreground); font: inherit; font-size: 1rem; }
+.grantEditor { margin-top: 1.25rem; }
+.addMember { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; margin-top: 0.75rem; }
+.addMemberField { flex: 1 1 10rem; min-width: 0; }
+.grantList { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0 0; list-style: none; padding: 0; }
+.grantItem { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; font-size: 0.875rem; }
+.grantItem span { overflow-wrap: anywhere; }
+.outcome { margin-top: 0.9rem; font-size: 0.8125rem; line-height: 1.7; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.secondaryActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 1.25rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.link { border-radius: 0.2rem; font-size: 0.875rem; line-height: 1.8; text-decoration: underline; text-underline-offset: 4px; }
+.link:focus-visible, .card a:focus-visible, .panel a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.feedback { margin-top: 0.75rem; font-size: 0.875rem; line-height: 1.7; }
+.error { color: var(--destructive); }
+.copyLink { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.empty { margin-top: 1rem; color: var(--muted-foreground); font-size: 0.9375rem; line-height: 1.8; }
+.shared { margin-top: 3rem; border-top: 1px solid var(--border); padding-top: 2rem; }
+.owner { overflow-wrap: anywhere; font-size: 0.9375rem; line-height: 1.7; }
+.viewer { display: block; width: 100%; max-height: 75vh; object-fit: contain; margin-top: 1.5rem; border-radius: 0.75rem; background: var(--secondary); }
+.preview { display: block; width: 100%; max-width: 24rem; max-height: 20rem; margin: 1.5rem 0; border-radius: 0.75rem; object-fit: contain; background: var(--secondary); }
+.summary { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+.summaryGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+.summaryImage { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--border); border-radius: 0.5rem; object-fit: cover; background: var(--secondary); }
+.formGroup { min-width: 0; margin: 0; border: 0; padding: 0; }
+.formGroup:disabled { opacity: 0.65; }
+@media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) { .cardBody { padding: 1rem; } .summaryGrid { gap: 0.5rem; } }

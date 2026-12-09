@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
+import type { ReactNode } from "react";
 import { MemberAvatar } from "./member-avatar";
 
 const links = [
@@ -11,9 +12,10 @@ const links = [
   { href: "/chat-rooms", label: "Chat rooms", segment: "chat-rooms" },
 ] as const;
 
-export function MemberNavigation({ username }: { username: string }) {
+export function MemberNavigation({ username, avatar }: { username: string; avatar?: ReactNode }) {
   const segment = useSelectedLayoutSegment();
   const section = segment === "invitations" ? "dashboard" : segment;
+  const profileActive = segment === "profile" || segment === "photos";
 
   return (
     <header className="shrink-0 border-b border-border bg-background">
@@ -53,10 +55,10 @@ export function MemberNavigation({ username }: { username: string }) {
         <Link
           href="/profile"
           prefetch={false}
-          aria-current={segment === "profile" ? "page" : undefined}
-          className={`col-start-2 row-start-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-[0.8125rem] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:col-start-3 md:text-sm ${segment === "profile" ? "bg-secondary/50 underline underline-offset-4" : "hover:bg-secondary/50"}`}
+          aria-current={profileActive ? (segment === "photos" ? "location" : "page") : undefined}
+          className={`col-start-2 row-start-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-[0.8125rem] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:col-start-3 md:text-sm ${profileActive ? "bg-secondary/50 underline underline-offset-4" : "hover:bg-secondary/50"}`}
         >
-          <MemberAvatar username={username} />
+          {avatar ?? <MemberAvatar username={username} />}
           <span>My profile</span>
         </Link>
       </div>

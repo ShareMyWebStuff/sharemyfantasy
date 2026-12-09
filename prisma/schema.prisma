@@ -102,6 +102,11 @@ model MemberProfile {
   pronouns         String            @default("") @db.VarChar(40)
   hereFor          String[]          @default([])
   howToStart       String[]          @default([])
+  mainPhotoId      String?           @unique
+  hasPhotoHistory  Boolean           @default(false)
+  mainPhoto        ProfilePhoto?     @relation("MainProfilePhoto", fields: [mainPhotoId], references: [id], onDelete: SetNull)
+  photos           ProfilePhoto[]    @relation("OwnedPhotos")
+  photoGrants      PhotoGrant[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   invitationDrafts InvitationDraft[]
@@ -111,6 +116,42 @@ model MemberProfile {
   // case-insensitive uniqueness invariant for every database writer.
   // Profile details remain owner-only; publicMemberSelect exposes id/username.
   @@map("member_profile")
+}
+
+// Only metadata lives here; processed bytes stay in private object storage.
+model ProfilePhoto {
+  id            String        @id @default(uuid())
+  ownerMemberId String
+  owner         MemberProfile @relation("OwnedPhotos", fields: [ownerMemberId], references: [id], onDelete: Cascade)
+  mainFor       MemberProfile? @relation("MainProfilePhoto")
+  imageKey      String        @unique
+  thumbnailKey  String        @unique
+  audience      String        @default("only_me")
+  status        String        @default("uploading")
+  contentType   String        @default("image/webp")
+  width         Int?
+  height        Int?
+  byteSize      Int?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+  cleanedAt     DateTime?
+  grants        PhotoGrant[]
+
+  @@index([ownerMemberId, status, createdAt])
+  @@map("profile_photo")
+}
+
+model PhotoGrant {
+  photoId         String
+  photo           ProfilePhoto  @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  granteeMemberId String
+  grantee         MemberProfile @relation(fields: [granteeMemberId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+
+  @@id([photoId, granteeMemberId])
+  @@index([granteeMemberId])
+  @@map("photo_grant")
 }
 
 // Private current age-check attempt. Retrying rotates the opaque attemptId;

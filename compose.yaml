@@ -18,5 +18,30 @@ services:
       retries: 30
       start_period: 5s
 
+  photos:
+    # Optional, local-only private S3. These fixed credentials are dummy values.
+    profiles: ["photos"]
+    image: dxflrs/garage:v2.6.0
+    entrypoint: ["/garage"]
+    command: ["server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: GK00000000000000000000000000000001
+      GARAGE_DEFAULT_SECRET_KEY: "0000000000000000000000000000000000000000000000000000000000000002"
+      GARAGE_DEFAULT_BUCKET: sharemyfantasy-photos
+    ports:
+      - "127.0.0.1:3900:3900"
+    volumes:
+      - ./storage/garage.toml:/etc/garage.toml:ro
+      - photos_metadata:/var/lib/garage/meta
+      - photos_data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "bucket", "info", "sharemyfantasy-photos"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
 volumes:
   postgres_data:
+  photos_metadata:
+  photos_data:
