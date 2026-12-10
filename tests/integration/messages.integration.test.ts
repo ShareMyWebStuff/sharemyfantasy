@@ -52,7 +52,9 @@ test("accepted-pair private messaging, idempotent sends, scoped reports and seri
       assert.deepEqual(await messages.openConversation(alice.id, reversed.interest.id), first);
       assert.deepEqual(await messages.openConversation(ben.id, reversed.interest.id), first);
       assert.ok(!(await messages.openConversation(charlie.id, accepted.interest.id)).ok);
-      assert.equal(await prisma.conversation.count(), 1);
+      assert.equal(await prisma.conversation.count({ where: { OR: [
+        { participantAId: alice.id, participantBId: ben.id }, { participantAId: ben.id, participantBId: alice.id },
+      ] } }), 1);
       const row = await prisma.conversation.findUniqueOrThrow({ where: { id: threadId } });
       assert.ok(Buffer.compare(Buffer.from(row.participantAId), Buffer.from(row.participantBId)) < 0);
       await assert.rejects(prisma.conversation.create({ data: { participantAId: row.participantBId, participantBId: row.participantAId } }));

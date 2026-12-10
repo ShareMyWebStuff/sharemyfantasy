@@ -103,6 +103,10 @@ model MemberProfile {
   pronouns             String                      @default("") @db.VarChar(40)
   hereFor              String[]                    @default([])
   howToStart           String[]                    @default([])
+  sharedFields         String[]                    @default([])
+  discoveryFields      String[]                    @default([])
+  detailValues         ProfileDetail[]
+  profileInterests     ProfileInterest[]
   mainPhotoId          String?                     @unique
   hasPhotoHistory      Boolean                     @default(false)
   mainPhoto            ProfilePhoto?               @relation("MainProfilePhoto", fields: [mainPhotoId], references: [id], onDelete: SetNull)
@@ -123,8 +127,34 @@ model MemberProfile {
   // The migration also CHECKs the format and usernameKey = lower(username).
   // Keep those checks when creating future migrations: they enforce the
   // case-insensitive uniqueness invariant for every database writer.
-  // Profile details remain owner-only; publicMemberSelect exposes id/username.
+  // Optional details default to private; dedicated viewer queries enforce sharing.
+  // publicMemberSelect remains limited to id/username.
   @@map("member_profile")
+}
+
+// Optional detail units are disclosed only through the dedicated viewer query.
+model ProfileDetail {
+  memberId String
+  member   MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  field    String
+  value    Json
+
+  @@id([memberId, field])
+  @@map("profile_detail")
+}
+
+model ProfileInterest {
+  memberId   String
+  member     MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  interestId String
+  role       String?
+  experience String?
+  guide      Boolean       @default(false)
+  shared     Boolean       @default(false)
+  discovery  Boolean       @default(false)
+
+  @@id([memberId, interestId])
+  @@map("profile_interest")
 }
 
 // Only metadata lives here; processed bytes stay in private object storage.

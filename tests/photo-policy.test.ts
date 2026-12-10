@@ -16,7 +16,7 @@ test("photo audience policy isolates Alice, selected Ben, unrelated Charlie and 
 
 test("every photo variant denies inactive or ineligible parties, pending/deleted photos and privileged-role shortcuts", () => {
   const shared = { viewerMemberId: "Charlie", ownerMemberId: "Alice", audience: "all_verified_members" as const, status: "ready", viewerEligible: true, viewerActive: true, ownerActive: true, hasGrant: true };
-  for (const revoked of [{ viewerEligible: false }, { viewerActive: false }, { ownerActive: false }, { status: "uploading" }, { status: "deleted" }, { viewerMemberId: null }]) assert.equal(canViewPhoto({ ...shared, ...revoked }), false);
+  for (const revoked of [{ viewerEligible: false }, { viewerActive: false }, { ownerActive: false }, { blocked: true }, { status: "uploading" }, { status: "deleted" }, { viewerMemberId: null }]) assert.equal(canViewPhoto({ ...shared, ...revoked }), false);
   const adminBusinessPartner = { ...shared, audience: "only_me" as const, platformRole: "admin", businessRole: "owner", linkedPartner: true };
   assert.equal(canViewPhoto(adminBusinessPartner), false);
   assert.equal(canViewPhoto({ ...shared, audience: "selected_members", hasGrant: false }), false);

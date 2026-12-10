@@ -7,6 +7,7 @@ import { OpenConversationForm } from "@/components/messages/open-conversation-fo
 import { interestStatusLabel, InvitationDate } from "@/components/invitations/publication-details";
 import { createPublishedInvitationRepository } from "@/lib/invitations/publications";
 import { requireEligibleMember } from "@/lib/members";
+import { createProfileRepository } from "@/lib/profiles/repository";
 
 export const metadata: Metadata = { title: "Shared invitation | ShareMyFantasy", robots: { index: false, follow: false } };
 
@@ -15,10 +16,12 @@ async function SharedInvitationContent({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const publication = await createPublishedInvitationRepository().getPublishedInvitation(member.id, id);
   if (!publication) notFound();
+  const canViewProfile = await createProfileRepository().canViewProfile(member.id, publication.author.id);
   return <InvitationPanel>
     <Link href="/browse/invitations" prefetch={false} className="mb-6 inline-block text-sm underline underline-offset-4">Back to Browse invitations</Link>
     <h1 className="break-words text-2xl font-semibold tracking-tight">{publication.title}</h1>
     <p className="mt-3 break-words text-xs leading-6 text-muted-foreground">Shared by {publication.author.username} · <InvitationDate date={publication.publishedAt} /></p>
+    {canViewProfile ? <Link href={`/members/${publication.author.id}`} prefetch={false} aria-label={`View profile of ${publication.author.username}`} className="mt-3 inline-block rounded text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">View profile</Link> : null}
     <p className="mt-6 whitespace-pre-wrap break-words text-sm leading-7">{publication.description}</p>
     <section aria-labelledby="invitation-response-heading" className="mt-7 border-t border-border pt-6">
       <h2 id="invitation-response-heading" className="text-lg font-semibold">{publication.isOwn ? "Your shared invitation" : "Your response"}</h2>

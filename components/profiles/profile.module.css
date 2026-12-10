@@ -40,9 +40,26 @@
 .error { color: var(--destructive); font-size: 0.875rem; line-height: 1.6; }
 .paper a:focus-visible, .secondary a:focus-visible { outline: 2px solid var(--ring); outline-offset: 5px; border-radius: 0.15rem; }
 .form :disabled { cursor: not-allowed; opacity: 0.6; }
+.visibility { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; margin-top: 0.75rem; }
+.visibility label { font-size: 0.8125rem; font-weight: 600; line-height: 1.6; }
+.select { width: 100%; min-height: 2.75rem; border: 1px solid var(--input); border-radius: 0.5rem; background: var(--background); padding: 0.6rem 0.7rem; color: var(--foreground); font: inherit; font-size: 1rem; }
+.visibility .select { max-width: 23rem; }
+.select:focus-visible, .disclosure > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.disclosure { min-width: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+.disclosure > summary { width: fit-content; max-width: 100%; border-radius: 0.2rem; font-size: 1.25rem; font-weight: 600; line-height: 1.6; cursor: pointer; }
+.disclosureContent { display: flex; flex-direction: column; gap: 2rem; padding-top: 1.5rem; }
+.interestCard { min-width: 0; border: 1px solid var(--border); border-radius: 0.75rem; padding: 1rem; }
+.interestFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1rem; }
+.interestHeading { font-size: 1rem; font-weight: 600; line-height: 1.7; }
+.visibilityBadge { display: inline-block; margin-top: 0.5rem; border-radius: 1rem; padding: 0.15rem 0.6rem; background: var(--secondary); color: var(--foreground); font-size: 0.75rem; line-height: 1.7; }
+.savedField { margin-top: 1.5rem; }
+.savedFieldTitle { font-size: 0.875rem; font-weight: 600; line-height: 1.7; }
+.savedFieldValue { margin-top: 0.4rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9375rem; line-height: 1.9; }
+.savedInterest { margin-top: 1rem; border-left: 2px solid var(--border); padding-left: 1rem; }
 @media (max-width: 480px) {
   .paper { padding: 1.25rem; }
   .identity { align-items: flex-start; gap: 0.8rem; }
   .facts { grid-template-columns: 1fr; }
   .intro { font-size: 1rem; }
+  .interestFields { grid-template-columns: 1fr; }
 }

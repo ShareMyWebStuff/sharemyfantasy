@@ -6,17 +6,23 @@ import { updateProfile, type ProfileActionState } from "@/app/(member)/profile/a
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ABOUT_ME_LIMIT, GENERAL_AREA_LIMIT, PRONOUNS_LIMIT, HERE_FOR_LIMIT, HOW_TO_START_LIMIT, HERE_FOR_OPTIONS, HOW_TO_START_OPTIONS, type ProfileFields } from "@/lib/profiles/validation";
+import { DetailVisibility, ProfileOptionalSections, type ProfileEditorDetails } from "./profile-optional-sections";
+import type { ProfileDetailKey } from "@/lib/profiles/catalog";
 import styles from "./profile.module.css";
 
-export function ProfileEditor({ username, initialDetails }: { username: string; initialDetails: ProfileFields }) {
+export function ProfileEditor({ username, initialDetails }: { username: string; initialDetails: ProfileEditorDetails }) {
   const [details, setDetails] = useState(initialDetails);
   const [feedbackVisible, setFeedbackVisible] = useState(true);
-  const [state, action, pending] = useActionState(async (previous: ProfileActionState, data: FormData) => {
-    const result = await updateProfile(previous, data);
+  const [state, action, pending] = useActionState(async (_previous: ProfileActionState, data: FormData) => {
+    const result = await updateProfile({}, data);
     setFeedbackVisible(true);
     return result;
   }, {});
-  const errors = feedbackVisible ? state.errors : undefined;
+  const errors: Record<string, string | undefined> | undefined = feedbackVisible ? state.errors : undefined;
+  const sharedFieldsChange = (sharedFields: ProfileDetailKey[]) => {
+    setDetails((current) => ({ ...current, sharedFields }));
+    setFeedbackVisible(false);
+  };
   const textChange = (field: "aboutMe" | "generalArea" | "pronouns", value: string) => {
     setDetails((current) => ({ ...current, [field]: value }));
     setFeedbackVisible(false);
@@ -32,6 +38,9 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
 
   return (
     <form action={action} className={styles.form}>
+      <input type="hidden" name="details" value={JSON.stringify(details.details)} />
+      <input type="hidden" name="sharedFields" value={JSON.stringify(details.sharedFields)} />
+      <input type="hidden" name="interests" value={JSON.stringify(details.interests)} />
       <div className={styles.field}>
         <label htmlFor="profile-username" className={styles.fieldLabel}>Public username</label>
         <p id="username-readonly-help" className={styles.help}>The username you chose when you joined.</p>
@@ -39,8 +48,9 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
       </div>
       <div className="border-t border-border pt-6">
         <h2 className={styles.detailsLabel}>Profile details</h2>
-        <p className={styles.privacy}>Only you can see these profile details for now.</p>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">Every detail is optional. Share as much or as little as you like.</p>
+        <p className={styles.privacy}>Every detail starts as Only me. Choose Show on my member profile beside a detail to share it with eligible members who can reach your profile.</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">Every detail is optional and describes you. Profile visibility does not change photo audiences or permission to message you. Discovery is off in this release.</p>
+        {errors?.sharedFields ? <p role="alert" className={styles.error}>{errors.sharedFields}</p> : null}
       </div>
       <div className={styles.field}>
         <label htmlFor="profile-about-me" className={styles.fieldLabel}>About me <span className={styles.optional}>Optional</span></label>
@@ -48,6 +58,7 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
         <p id="about-me-limit" className={styles.help}>Up to {ABOUT_ME_LIMIT} characters.</p>
         <textarea id="profile-about-me" name="aboutMe" value={details.aboutMe} onChange={(event) => textChange("aboutMe", event.target.value)} maxLength={ABOUT_ME_LIMIT} disabled={pending} rows={6} className={styles.textarea} aria-invalid={Boolean(errors?.aboutMe)} aria-describedby="about-me-help about-me-limit about-me-error" />
         <p id="about-me-error" className={styles.error}>{errors?.aboutMe}</p>
+        <DetailVisibility fieldKey="aboutMe" label="About me" sharedFields={details.sharedFields} disabled={pending} onChange={sharedFieldsChange} />
       </div>
       <div className={styles.field}>
         <label htmlFor="profile-general-area" className={styles.fieldLabel}>General area <span className={styles.optional}>Optional</span></label>
@@ -55,12 +66,14 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
         <p id="general-area-limit" className={styles.help}>Up to {GENERAL_AREA_LIMIT} characters.</p>
         <Input id="profile-general-area" name="generalArea" value={details.generalArea} onChange={(event) => textChange("generalArea", event.target.value)} maxLength={GENERAL_AREA_LIMIT} disabled={pending} autoComplete="off" aria-invalid={Boolean(errors?.generalArea)} aria-describedby="general-area-help general-area-limit general-area-error" />
         <p id="general-area-error" className={styles.error}>{errors?.generalArea}</p>
+        <DetailVisibility fieldKey="generalArea" label="General area" sharedFields={details.sharedFields} disabled={pending} onChange={sharedFieldsChange} />
       </div>
       <div className={styles.field}>
         <label htmlFor="profile-pronouns" className={styles.fieldLabel}>Pronouns <span className={styles.optional}>Optional</span></label>
         <p id="pronouns-limit" className={styles.help}>Up to {PRONOUNS_LIMIT} characters.</p>
         <Input id="profile-pronouns" name="pronouns" value={details.pronouns} onChange={(event) => textChange("pronouns", event.target.value)} maxLength={PRONOUNS_LIMIT} disabled={pending} autoComplete="off" aria-invalid={Boolean(errors?.pronouns)} aria-describedby="pronouns-limit pronouns-error" />
         <p id="pronouns-error" className={styles.error}>{errors?.pronouns}</p>
+        <DetailVisibility fieldKey="pronouns" label="Pronouns" sharedFields={details.sharedFields} disabled={pending} onChange={sharedFieldsChange} />
       </div>
       <fieldset className={styles.fieldset} disabled={pending} aria-invalid={Boolean(errors?.hereFor)} aria-describedby="here-for-help here-for-error">
         <legend className={styles.legend}>What I’m here for</legend>
@@ -72,6 +85,7 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
           </label>)}
         </div>
         <p id="here-for-error" className={styles.error}>{errors?.hereFor}</p>
+        <DetailVisibility fieldKey="hereFor" label="What I'm here for" sharedFields={details.sharedFields} disabled={pending} onChange={sharedFieldsChange} />
       </fieldset>
       <fieldset className={styles.fieldset} disabled={pending} aria-invalid={Boolean(errors?.howToStart)} aria-describedby="how-to-start-help how-to-start-error">
         <legend className={styles.legend}>How I like to start</legend>
@@ -83,7 +97,9 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
           </label>)}
         </div>
         <p id="how-to-start-error" className={styles.error}>{errors?.howToStart}</p>
+        <DetailVisibility fieldKey="howToStart" label="How I like to start" sharedFields={details.sharedFields} disabled={pending} onChange={sharedFieldsChange} />
       </fieldset>
+      <ProfileOptionalSections value={details} disabled={pending} errors={errors} onChange={(value) => { setDetails(value); setFeedbackVisible(false); }} />
       <div aria-live="polite" aria-atomic="true">
         {errors?.form ? <p role="alert" className={styles.error}>{errors.form}</p> : errors && Object.values(errors).some(Boolean) ? <p role="alert" className={styles.error}>Check the highlighted profile details and try again.</p> : null}
       </div>

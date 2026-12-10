@@ -30,7 +30,9 @@ test("member invitation snapshots, private responses and serialized lifecycle tr
     }
     const privateDraft = await drafts.createDraft(alice.id, { title: "Private before sharing", description: "Private description." });
     await suite.test("drafts remain private and sharing requires complete unchanged explicitly previewed text", async () => {
-      assert.deepEqual(await publications.listPublishedInvitations(ben.id), []);
+      // Other integration suites publish their own fixtures concurrently in
+      // this disposable database. Assert this owner's drafts stay private.
+      assert.deepEqual((await publications.listPublishedInvitations(ben.id)).filter((item) => item.author.id === alice.id), []);
       assert.equal(await publications.getSharePreview(ben.id, privateDraft.id), null);
       const preview = await publications.getSharePreview(alice.id, privateDraft.id);
       assert.ok(preview);
@@ -40,7 +42,7 @@ test("member invitation snapshots, private responses and serialized lifecycle tr
       const incompletePreview = await publications.getSharePreview(alice.id, incomplete.id);
       assert.ok(incompletePreview);
       assert.deepEqual(await publications.publishDraft(alice.id, incomplete.id, incompletePreview.revision), { ok: false, reason: "incomplete" });
-      assert.equal(await prisma.publishedMemberInvitation.count(), 0);
+      assert.equal(await prisma.publishedMemberInvitation.count({ where: { authorMemberId: alice.id } }), 0);
     });
 
     const firstDraft = await drafts.createDraft(alice.id, { title: "A shared evening", description: "An invitation snapshot." });

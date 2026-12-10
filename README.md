@@ -333,7 +333,7 @@ The member pages use one shared navbar: the brand opens `/dashboard`, followed b
 | `/account` | Legacy redirect to `/dashboard`, whose normal access checks still apply. |
 | `/messages` | Messages heading only. |
 | `/chat-rooms` | Chat rooms heading only. |
-| `/profile` | Own username/initials, owner-only profile details, editing, sign-out, and the existing secondary business/Admin area links where available. |
+| `/profile` | Own username/initials, saved profile details and visibility, editing, sign-out, and the existing secondary business/Admin area links where available. |
 
 All four member destinations call `requireEligibleMember()` themselves. Invitation pages and server actions retain the same guard and owner-scoped data access. The shared navbar uses the public username for initials and, when permitted, the member's chosen photo; it is not an authorization boundary. No email address, Google name/photo or age-verification details become member identity. The `(member)` directory is a Next.js route group and adds no URL prefix. The navigation ticket adds no database migration.
 
@@ -341,11 +341,11 @@ To check locally with the existing database and Sandbox configuration, sign in n
 
 Verified for the member interface: **88 unit tests and 55 PostgreSQL integration checks passed**, plus ESLint, TypeScript and the production build. Browser checks passed desktop and 320px layouts with a maximum-length username, normal email-code/username/age onboarding to `/dashboard`, the `/account` redirect, all member links and invitation screens, final-draft deletion and dashboard refresh, private HTML/RSC identity checks, and direct guest/missing-username/no-age/non-GB requests on every new protected page. An isolated business sign-in return and separate public/business/Admin headers also passed. Provider responses used test fixtures; real Google consent, public email delivery and the hosted Didit journey still need deployment verification. No schema migration was added.
 
-## Editable owner-only profile details
+## Profile details, interests and visibility
 
-`/profile` remains the signed-in member's own profile, with the existing public username and initials. **Add profile details** or **Edit profile** opens `/profile/edit`. The new introduction and details are private in this release, with the message **Only you can see these profile details for now.** This privacy statement applies to the new details; the username retains its existing public identity treatment. Sign-out and the existing account-area links remain available.
+`/profile` remains the signed-in member's own profile, with the existing public username and permitted main photo or initials. **Add profile details** or **Edit profile** opens `/profile/edit`. Optional details start as **Only me**; members may explicitly choose **Show on my member profile** for each detail and interest. Saved visibility labels and **Preview shared details** show the current choices. The username retains its existing public identity treatment, and photo audiences remain independent. Sign-out and account-area links remain available. See [profile details and visibility](docs/profiles.md) for the expanded editor, viewer route and Alice/Ben walkthrough.
 
-All five editable fields are optional:
+The five basic fields remain optional; additional identity, appearance, intimate details and interests expand on demand as described in [profile details and visibility](docs/profiles.md):
 
 | Field | Limit |
 | --- | --- |
@@ -355,9 +355,9 @@ All five editable fields are optional:
 | What I'm here for | Up to three: Conversation, Friendship, Dating, Exploring an interest, Finding people to attend events with. |
 | How I like to start | Up to two: Chat here first, Meet for a coffee or drink, Meet at a social event, Decide together. |
 
-The username is read-only in the editor. **Save changes** trims and validates the five allowed fields on the server, saves to the existing MemberProfile, and returns to `/profile` with feedback. Validation errors retain entered form values. **Cancel** makes no database write. Blank text and unchecked groups clear earlier values, and an entirely blank save returns the view to **Add profile details**. Empty fields/sections are omitted from the saved view. Text is rendered as text, including anything that looks like HTML.
+The username is read-only in the editor. **Save changes** trims and validates the allowed details, interests and visibility settings on the server, saves them atomically, and returns to `/profile` with feedback. Validation errors retain entered form values. **Cancel** makes no database write. Blank text and unchecked groups clear earlier values and their sharing permission, and an entirely blank save returns the view to **Add profile details**. Empty fields/sections are omitted from the saved view. Text is rendered as text, including anything that looks like HTML.
 
-The profile view, editor and save action each call `requireEligibleMember()`. The action derives the member ID from the current guard result; posted IDs, usernames, account roles and other extra fields are never used for ownership or updates. A member who loses eligibility after opening the editor cannot save. Explicit owner-only selectors return just the five new fields. `publicMemberSelect` and the public identity DTO remain exactly `id` and `username`; navigation, invitation summaries and business pages do not gain these details. No profile text is logged or put in a shared cache. General area is never populated from age verification and is not used for age or country eligibility.
+The profile view, editor and save action each call `requireEligibleMember()`. The action derives the member ID from the current guard result; posted IDs, usernames and account roles are never used for ownership or updates. A member who loses eligibility after opening the editor cannot save. Explicit owner selectors read editable values; a separate viewer query returns only shared, nonempty details and interests after suspension/block checks. `publicMemberSelect` and the public identity DTO remain exactly `id` and `username`; navigation, invitation summaries, inboxes and business pages do not gain optional details. Private profile text is not logged or put in a shared cache. General area is never populated from age verification or used for eligibility.
 
 The additive `20261209200000_private_profile_details` migration adds empty text/array defaults to existing MemberProfile records, so username-only members can immediately view and edit after migration. It preserves prior identities, roles, sessions, business memberships, age checks and invitation drafts. Database constraints back up text lengths, choice vocabularies and selection limits. Apply it without resetting the database:
 
@@ -367,7 +367,7 @@ npm run db:generate
 npm run dev
 ```
 
-Open `/profile` as an eligible member. Add details, save and refresh, then edit and cancel a change. Save a cleared field, then clear all fields and selections to check the initial state returns. Repeat with a second member to confirm their view and saves remain separate. The profile-details feature provides `/profile` and `/profile/edit`; photo management is described below. Discovery, public profile URLs, partner linking and messaging remain outside these features.
+Open `/profile` as an eligible member. Add details, save and refresh, then edit and cancel a change. Save a cleared field, then clear all fields and selections to check the initial state returns. Repeat with a second member to confirm their view and saves remain separate. `/profile/preview` shows only shared text and interests; `/members/[id]` enforces viewer eligibility, suspension and blocks. The additive `20261210010000_profile_disclosures` migration keeps all earlier values private and discovery disabled. Photo management is described below. Discovery, public profile URLs and partner linking remain outside this feature; messaging permissions retain their accepted-invitation requirement.
 
 Run the normal unit/integration/typecheck/lint/build commands. `npm run test:integration` includes fresh migration deployment, migration status and schema drift in a disposable database. `node scripts/check-profile-migration.mjs` separately checks a populated database upgraded from the four earlier migrations, including the new empty defaults and preservation of all existing records. These checks never migrate or reset the working database.
 
@@ -375,7 +375,7 @@ Verified for editable profiles: **94 unit tests and 62 PostgreSQL integration ch
 
 ## Private profile photos
 
-Eligible members can add up to six photos, choose their main photo and save a separate audience for each at `/profile/photos`. New photos start as **Only me**. Existing profile text remains owner-only. Processed images, thumbnails and avatars use protected, uncached routes with current member eligibility and photo-permission checks.
+Eligible members can add up to six photos, choose their main photo and save a separate audience for each at `/profile/photos`. New photos start as **Only me**. Profile text has independent visibility settings; sharing text never grants photo access. Processed images, thumbnails and avatars use protected, uncached routes with current member eligibility, photo-permission and both-direction block checks.
 
 See [private-photo setup and testing](docs/photos.md) for the optional local Garage service (`npm run photos:up`, `npm run photos:check`), exact Railway bucket variables, storage behavior and the Windows PowerShell two-account walkthrough.
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { createHash } from "node:crypto";
 import { notFound } from "next/navigation";
 import { MemberPage } from "@/components/member/member-page";
 import { ProfileEditor } from "@/components/profiles/profile-editor";
@@ -10,13 +11,14 @@ export const metadata: Metadata = { title: "Edit profile | ShareMyFantasy", robo
 
 async function EditProfileContent() {
   const { member } = await requireEligibleMember();
-  const details = await createProfileRepository().getOwnProfile(member.id);
+  const details = await createProfileRepository().getOwnProfileDetails(member.id);
   if (!details) notFound();
+  const revision = createHash("sha256").update(JSON.stringify(details)).digest("hex");
   return (
     <>
       <h1 className={styles.pageHeading}>Edit profile</h1>
       <section aria-label="Your profile editor" className={styles.paper}>
-        <ProfileEditor key={JSON.stringify(details)} username={member.username} initialDetails={details} />
+        <ProfileEditor key={`${member.id}:${revision}`} username={member.username} initialDetails={details} />
       </section>
     </>
   );

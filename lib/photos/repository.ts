@@ -170,7 +170,11 @@ export function createPhotoRepository(prisma?: PrismaClient) {
   }
   function accessibleWhere(viewerId: string, photoId?: string): Prisma.ProfilePhotoWhereInput {
     return {
-      ...(photoId ? { id: photoId } : {}), status: "ready", owner: { user: activeUser },
+      ...(photoId ? { id: photoId } : {}), status: "ready", owner: {
+        user: activeUser,
+        memberBlocks: { none: { blockedMemberId: viewerId } },
+        blockedBy: { none: { blockerMemberId: viewerId } },
+      },
       OR: [
         { ownerMemberId: viewerId }, { audience: "all_verified_members" },
         { audience: "selected_members", grants: { some: { granteeMemberId: viewerId } } },
@@ -196,7 +200,11 @@ export function createPhotoRepository(prisma?: PrismaClient) {
   async function listSharedWithMe(viewerId: string): Promise<AccessiblePhoto[]> {
     if (!validPhotoMemberId(viewerId)) return [];
     const photos = await database().profilePhoto.findMany({ where: {
-      status: "ready", audience: "selected_members", ownerMemberId: { not: viewerId }, owner: { user: activeUser },
+      status: "ready", audience: "selected_members", ownerMemberId: { not: viewerId }, owner: {
+        user: activeUser,
+        memberBlocks: { none: { blockedMemberId: viewerId } },
+        blockedBy: { none: { blockerMemberId: viewerId } },
+      },
       grants: { some: { granteeMemberId: viewerId, grantee: { user: activeUser } } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: accessibleSelect });
     return photos.map((photo) => ({ ...photo, audience: photo.audience as PhotoAudience, width: photo.width!, height: photo.height! }));

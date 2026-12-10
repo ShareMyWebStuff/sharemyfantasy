@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEligibleMember } from "@/lib/members";
 import { createProfileRepository } from "@/lib/profiles/repository";
-import { validateProfile, type ProfileErrors } from "@/lib/profiles/validation";
+import { readProfileDetailsForm, type ProfileDetailsErrors } from "@/lib/profiles/details-validation";
 
-export type ProfileActionState = { errors?: ProfileErrors; message?: string };
+export type ProfileActionState = { errors?: ProfileDetailsErrors; message?: string };
 
 export async function updateProfile(
   _previous: ProfileActionState,
@@ -15,18 +15,12 @@ export async function updateProfile(
   // Recheck eligibility on every save, including an editor opened before a
   // pass expired. Ownership comes only from the authenticated member.
   const { member } = await requireEligibleMember();
-  const checked = validateProfile({
-    aboutMe: formData.get("aboutMe"),
-    generalArea: formData.get("generalArea"),
-    pronouns: formData.get("pronouns"),
-    hereFor: formData.getAll("hereFor"),
-    howToStart: formData.getAll("howToStart"),
-  });
+  const checked = readProfileDetailsForm(formData);
   if (!checked.ok) return { errors: checked.errors };
 
   let saved;
   try {
-    saved = await createProfileRepository().updateOwnProfile(member.id, checked.value);
+    saved = await createProfileRepository().updateOwnProfileDetails(member.id, checked.value);
   } catch {
     // Never return or log database errors containing private profile text.
     return { errors: { form: "We couldn't save your profile details. Please try again." } };
@@ -35,5 +29,8 @@ export async function updateProfile(
 
   revalidatePath("/profile");
   revalidatePath("/profile/edit");
+  revalidatePath("/profile/preview");
+  revalidatePath(`/members/${member.id}`);
+  revalidatePath("/browse/invitations");
   redirect("/profile?saved=1");
 }
