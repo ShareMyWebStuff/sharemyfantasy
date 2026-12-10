@@ -28,6 +28,7 @@ model User {
   organizationInvitations      Invitation[]
   businessApplications         BusinessApplication[] @relation("BusinessApplicant")
   reviewedBusinessApplications BusinessApplication[] @relation("BusinessReviewer")
+  reviewedMessageReports       MessageReport[]       @relation("MessageReportReviewer")
 
   @@map("user")
 }
@@ -109,6 +110,12 @@ model MemberProfile {
   photoGrants          PhotoGrant[]
   publishedInvitations PublishedMemberInvitation[]
   invitationInterests  InvitationInterest[]
+  conversationsAsA     Conversation[]              @relation("ConversationA")
+  conversationsAsB     Conversation[]              @relation("ConversationB")
+  sentMessages         DirectMessage[]
+  memberBlocks         MemberBlock[]               @relation("MemberBlocker")
+  blockedBy            MemberBlock[]               @relation("BlockedMember")
+  messageReports       MessageReport[]
   createdAt            DateTime                    @default(now())
   updatedAt            DateTime                    @updatedAt
   invitationDrafts     InvitationDraft[]
@@ -228,6 +235,69 @@ model InvitationInterest {
   @@unique([publicationId, responderMemberId])
   @@index([responderMemberId, createdAt(sort: Desc)])
   @@map("invitation_interest")
+}
+
+model Conversation {
+  id             String          @id @default(uuid())
+  participantAId String
+  participantA   MemberProfile   @relation("ConversationA", fields: [participantAId], references: [id], onDelete: Cascade)
+  participantBId String
+  participantB   MemberProfile   @relation("ConversationB", fields: [participantBId], references: [id], onDelete: Cascade)
+  createdAt      DateTime        @default(now())
+  lastActivityAt DateTime        @default(now())
+  messages       DirectMessage[]
+
+  @@unique([participantAId, participantBId])
+  @@index([participantAId, lastActivityAt(sort: Desc)])
+  @@index([participantBId, lastActivityAt(sort: Desc)])
+  @@map("conversation")
+}
+
+model DirectMessage {
+  id             String          @id @default(uuid())
+  conversationId String
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderMemberId String
+  sender         MemberProfile   @relation(fields: [senderMemberId], references: [id], onDelete: Cascade)
+  clientToken    String          @db.Uuid
+  body           String          @db.VarChar(2000)
+  createdAt      DateTime        @default(now())
+  reports        MessageReport[]
+
+  @@unique([conversationId, senderMemberId, clientToken])
+  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("direct_message")
+}
+
+model MemberBlock {
+  blockerMemberId String
+  blocker         MemberProfile @relation("MemberBlocker", fields: [blockerMemberId], references: [id], onDelete: Cascade)
+  blockedMemberId String
+  blocked         MemberProfile @relation("BlockedMember", fields: [blockedMemberId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+
+  @@id([blockerMemberId, blockedMemberId])
+  @@index([blockedMemberId])
+  @@map("member_block")
+}
+
+model MessageReport {
+  id               String        @id @default(uuid())
+  messageId        String
+  message          DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporterMemberId String
+  reporter         MemberProfile @relation(fields: [reporterMemberId], references: [id], onDelete: Cascade)
+  reason           String
+  explanation      String        @default("") @db.VarChar(500)
+  status           String        @default("PENDING")
+  createdAt        DateTime      @default(now())
+  reviewedAt       DateTime?
+  reviewedById     String?
+  reviewedBy       User?         @relation("MessageReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([reporterMemberId, messageId])
+  @@index([status, createdAt])
+  @@map("message_report")
 }
 
 // Better Auth Organization plugin records. Business approval is the only

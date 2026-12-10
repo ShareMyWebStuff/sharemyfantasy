@@ -65,7 +65,7 @@ async function InvitationsContent({ searchParams }: { searchParams: Promise<List
       </section>
       <section aria-labelledby="shared-invitations-heading" className="mt-9 border-t border-border pt-7">
         <h2 id="shared-invitations-heading" className="text-xl font-semibold">Shared invitations</h2>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">Responses and decisions are private to you and each responder. Acceptance records mutual interest without sharing messages, contact details or photos.</p>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">Responses and decisions are private to you and each responder. Accepted responses can open a private conversation. Contact details and photo access stay separate.</p>
         {publications.length ? <div className="mt-5 space-y-5">{publications.map((publication) => <OwnerPublicationCard key={publication.id} publication={publication} />)}</div> : <p className="mt-5 text-sm leading-6 text-muted-foreground">You haven&apos;t shared any invitations yet. Open a saved draft to preview and share it.</p>}
       </section>
       <section id="my-responses" aria-labelledby="my-responses-heading" className="mt-9 border-t border-border pt-7">

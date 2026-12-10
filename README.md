@@ -384,3 +384,9 @@ See [private-photo setup and testing](docs/photos.md) for the optional local Gar
 Eligible members can explicitly share a saved invitation snapshot, browse active invitations and express interest. Owners accept or decline pending responses; participants can return to **My responses** to see the decision. Withdrawal removes shared content and closes responses while preserving the private draft. Saving later draft edits does not change an already-shared snapshot.
 
 See [member invitation setup, verification and the Alice/Ben walkthrough](docs/invitations.md). The additive sharing migration must be applied with `npm run db:deploy`; no new environment variables are needed. Better Auth business organisation invitations remain separate.
+
+## Private member messages
+
+Accepted invitation responses offer **Open conversation** to both participants. `/messages` contains their inbox and `/messages/[id]` provides text messages, Refresh and bounded earlier history. One member pair has one thread, including later acceptances with reversed roles. Withdrawal or deletion of an invitation does not remove an existing conversation.
+
+Either member can block messaging in both directions or report a received message. `/admin/message-reports` gives existing authorised Admins only the reported evidence and a **Mark reviewed** action, without private thread access. See [messaging setup and the Alice/Ben PowerShell walkthrough](docs/messages.md). Apply the additive messaging migration with `npm run db:deploy`; no new environment settings are required.

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InvitationPage, InvitationPanel } from "@/components/invitations/invitation-panel";
 import { ExpressInterestForm } from "@/components/invitations/publication-controls";
+import { OpenConversationForm } from "@/components/messages/open-conversation-form";
 import { interestStatusLabel, InvitationDate } from "@/components/invitations/publication-details";
 import { createPublishedInvitationRepository } from "@/lib/invitations/publications";
 import { requireEligibleMember } from "@/lib/members";
@@ -27,6 +28,7 @@ async function SharedInvitationContent({ params }: { params: Promise<{ id: strin
       </> : publication.ownInterest ? <>
         {publication.ownInterest.status === "PENDING" ? <p role="status" className="mt-3 text-sm font-medium">Interest sent</p> : null}
         <p className="mt-3 text-sm">{interestStatusLabel(publication.ownInterest.status)}</p>
+        {publication.ownInterest.status === "ACCEPTED" ? <OpenConversationForm interestId={publication.ownInterest.id} username={publication.author.username} /> : null}
         <p className="mt-3 text-sm leading-6 text-muted-foreground">You can return to My responses to check the decision. Each member can respond once to this version.</p>
         <Link href="/invitations#my-responses" prefetch={false} className="mt-3 inline-block text-sm underline underline-offset-4">My responses</Link>
       </> : <>

@@ -15,6 +15,7 @@ async function AdminContent() {
     <BusinessPanel>
       <p className="mb-2 text-sm font-medium text-muted-foreground">Admin</p>
       <h1 className="text-2xl font-semibold tracking-tight">Business applications</h1>
+      <Link href="/admin/message-reports" prefetch={false} className="mt-4 inline-block rounded text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Message reports</Link>
       <p className="mb-7 mt-3 text-sm leading-6 text-muted-foreground">Review requests for business access. Approval creates the business and gives its applicant owner access. Personal member content stays separate.</p>
       {applications.length ? (
         <ul className="space-y-5">
