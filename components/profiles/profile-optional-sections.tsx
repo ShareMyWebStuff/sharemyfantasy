@@ -4,9 +4,10 @@ import { useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { INTEREST_CATALOG, INTEREST_EXPERIENCES, PROFILE_DETAILS, SELF_DESCRIPTION_LIMIT, type AdditionalDetails, type DetailValue, type ProfileDetailKey, type ProfileInterest, type SelfChoiceValue } from "@/lib/profiles/catalog";
 import type { ProfileFields } from "@/lib/profiles/validation";
+import { DetailDiscovery } from "./detail-discovery";
 import styles from "./profile.module.css";
 
-export type ProfileEditorDetails = ProfileFields & { details: AdditionalDetails; sharedFields: ProfileDetailKey[]; interests: ProfileInterest[] };
+export type ProfileEditorDetails = ProfileFields & { details: AdditionalDetails; sharedFields: ProfileDetailKey[]; discoverable: boolean; discoveryFields: ProfileDetailKey[]; interests: ProfileInterest[] };
 
 export function DetailVisibility({ fieldKey, label, sharedFields, disabled, onChange }: {
   fieldKey: ProfileDetailKey; label: string; sharedFields: ProfileDetailKey[]; disabled?: boolean; onChange: (fields: ProfileDetailKey[]) => void;
@@ -62,6 +63,7 @@ export function ProfileOptionalSections({ value, disabled, onChange, errors }: {
         {field.limit > 100 ? <textarea id={`profile-${field.key}`} value={typeof current === "string" ? current : ""} onChange={(event) => changeDetail(field.key, event.target.value)} maxLength={field.limit} disabled={disabled} rows={3} className={styles.textarea} aria-invalid={Boolean(errors?.[field.key])} aria-describedby={`${field.key}-help profile-${field.key}-error`} /> : <Input id={`profile-${field.key}`} value={typeof current === "string" ? current : ""} onChange={(event) => changeDetail(field.key, event.target.value)} maxLength={field.limit} disabled={disabled} autoComplete="off" aria-invalid={Boolean(errors?.[field.key])} aria-describedby={`${field.key}-help profile-${field.key}-error`} />}
       </>}
       <DetailVisibility fieldKey={field.key} label={field.label} sharedFields={value.sharedFields} disabled={disabled} onChange={(sharedFields) => onChange({ ...value, sharedFields })} />
+      <DetailDiscovery fieldKey={field.key} label={field.label} value={current} shared={value.sharedFields.includes(field.key)} discoverable={value.discoverable} discoveryFields={value.discoveryFields} disabled={disabled} onChange={(discoveryFields) => onChange({ ...value, discoveryFields })} />
       <p id={`profile-${field.key}-error`} className={styles.error}>{errors?.[field.key]}</p>
     </div>;
   }
@@ -83,7 +85,7 @@ export function ProfileOptionalSections({ value, disabled, onChange, errors }: {
         {INTEREST_CATALOG.map((catalogueInterest) => {
           const interest = value.interests.find((item) => item.interestId === catalogueInterest.id);
           return <div key={catalogueInterest.id} className={styles.interestCard}>
-            <label className={styles.checkboxLabel}><input id={`interest-${catalogueInterest.id}`} type="checkbox" checked={Boolean(interest)} disabled={disabled} onChange={() => onChange({ ...value, interests: interest ? value.interests.filter((item) => item.interestId !== catalogueInterest.id) : [...value.interests, { interestId: catalogueInterest.id, role: null, experience: null, guide: false, shared: false }] })} /><span className={styles.interestHeading}>{catalogueInterest.label}</span></label>
+            <label className={styles.checkboxLabel}><input id={`interest-${catalogueInterest.id}`} type="checkbox" checked={Boolean(interest)} disabled={disabled} onChange={() => onChange({ ...value, interests: interest ? value.interests.filter((item) => item.interestId !== catalogueInterest.id) : [...value.interests, { interestId: catalogueInterest.id, role: null, experience: null, guide: false, shared: false, discovery: false }] })} /><span className={styles.interestHeading}>{catalogueInterest.label}</span></label>
             {interest ? <>
               <div className={styles.interestFields}>
                 {catalogueInterest.roles.length ? <div><label htmlFor={`interest-${catalogueInterest.id}-role`} className={styles.fieldLabel}>Role for {catalogueInterest.label}</label><select id={`interest-${catalogueInterest.id}-role`} value={interest.role ?? ""} disabled={disabled} className={styles.select} onChange={(event) => changeInterest(interest.interestId, { role: event.target.value ? event.target.value as ProfileInterest["role"] : null })}><option value="">No role specified</option>{catalogueInterest.roles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select></div> : null}
@@ -91,6 +93,7 @@ export function ProfileOptionalSections({ value, disabled, onChange, errors }: {
               </div>
               <label className={`${styles.checkboxLabel} mt-4`}><input id={`interest-${catalogueInterest.id}-guide`} type="checkbox" checked={interest.guide} disabled={disabled} onChange={(event) => changeInterest(interest.interestId, { guide: event.target.checked })} aria-label={`Happy to guide someone new: ${catalogueInterest.label}`} /><span>Happy to guide someone new</span></label>
               <div className={styles.visibility}><label htmlFor={`visibility-interest-${catalogueInterest.id}`}>Visibility for {catalogueInterest.label}</label><select id={`visibility-interest-${catalogueInterest.id}`} value={interest.shared ? "member_profile" : "only_me"} disabled={disabled} className={styles.select} onChange={(event) => changeInterest(interest.interestId, { shared: event.target.value === "member_profile" })}><option value="only_me">Only me</option><option value="member_profile">Show on my member profile</option></select></div>
+              {value.discoverable && interest.shared ? <div className={styles.discoveryConsent}><label className={styles.checkboxLabel}><input id={`discovery-interest-${catalogueInterest.id}`} type="checkbox" checked={interest.discovery} disabled={disabled} aria-label={`Let members find me by this: ${catalogueInterest.label}`} onChange={(event) => changeInterest(interest.interestId, { discovery: event.target.checked })} /><span>Let members find me by this</span></label><p className={styles.help}>Allow this interest and its role, experience and guidance choices to be used together in Discover filters and ranking.</p></div> : null}
             </> : null}
           </div>;
         })}

@@ -32,6 +32,8 @@ export const PROFILE_DETAILS = [
 ] as const;
 export type ProfileDetailKey = typeof PROFILE_DETAILS[number]["key"];
 export type NewDetailKey = Exclude<ProfileDetailKey, "aboutMe" | "generalArea" | "pronouns" | "hereFor" | "howToStart">;
+export const DISCOVERY_FIELD_KEYS = ["gender", "identityDescriptors", "sexualOrientation", "ethnicity", "eyeColour", "penisGirth", "hereFor", "howToStart"] as const;
+export type DiscoveryFieldKey = typeof DISCOVERY_FIELD_KEYS[number];
 export type SelfChoiceValue = { choices: string[]; selfDescription: string };
 export type DetailValue = string | string[] | SelfChoiceValue;
 export type AdditionalDetails = Partial<{
@@ -40,10 +42,10 @@ export type AdditionalDetails = Partial<{
 }>;
 
 export const INTEREST_CATALOG = [
-  { id: "social_meetups", label: "Social meetups", roles: [] },
-  { id: "role_play", label: "Role play", roles: [] },
-  { id: "bdsm", label: "BDSM", roles: [{ value: "dominant", label: "Dominant" }, { value: "submissive", label: "Submissive" }, { value: "switch", label: "Switch" }] },
-  { id: "watersports", label: "Watersports", roles: [{ value: "giving", label: "Giving" }, { value: "receiving", label: "Receiving" }, { value: "both", label: "Both" }] },
+  { id: "social_meetups", label: "Social meetups", aliases: ["social meetups"], roles: [] },
+  { id: "role_play", label: "Role play", aliases: ["roleplay"], roles: [] },
+  { id: "bdsm", label: "BDSM", aliases: ["bdsm"], roles: [{ value: "dominant", label: "Dominant" }, { value: "submissive", label: "Submissive" }, { value: "switch", label: "Switch" }] },
+  { id: "watersports", label: "Watersports", aliases: ["pee play", "golden showers"], roles: [{ value: "giving", label: "Giving" }, { value: "receiving", label: "Receiving" }, { value: "both", label: "Both" }] },
 ] as const;
 export const INTEREST_EXPERIENCES = [
   { value: "curious", label: "Curious about it" }, { value: "enjoy", label: "Enjoy it" },
@@ -52,9 +54,9 @@ export type InterestId = typeof INTEREST_CATALOG[number]["id"];
 export type InterestRole = "dominant" | "submissive" | "switch" | "giving" | "receiving" | "both";
 export type InterestExperience = typeof INTEREST_EXPERIENCES[number]["value"];
 export type ProfileInterest = {
-  interestId: InterestId; role: InterestRole | null; experience: InterestExperience | null; guide: boolean; shared: boolean;
+  interestId: InterestId; role: InterestRole | null; experience: InterestExperience | null; guide: boolean; shared: boolean; discovery: boolean;
 };
-export type SharedProfileInterest = Omit<ProfileInterest, "shared">;
+export type SharedProfileInterest = Omit<ProfileInterest, "shared" | "discovery">;
 
 export function hasDetailValue(value: DetailValue | null | undefined): value is DetailValue {
   return typeof value === "string" ? Boolean(value.trim()) : Array.isArray(value) ? value.length > 0 : Boolean(value && (value.choices.length || value.selfDescription.trim()));

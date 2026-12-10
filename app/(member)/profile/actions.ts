@@ -32,5 +32,6 @@ export async function updateProfile(
   revalidatePath("/profile/preview");
   revalidatePath(`/members/${member.id}`);
   revalidatePath("/browse/invitations");
+  revalidatePath("/discover");
   redirect("/profile?saved=1");
 }

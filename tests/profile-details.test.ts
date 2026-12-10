@@ -7,7 +7,7 @@ const base = { aboutMe: "", generalArea: "", pronouns: "", hereFor: [], howToSta
 
 test("optional disclosures default private without inferring identity, anatomy, interests or discovery", () => {
   const checked = validateProfileDetails({ ...base, pronouns: "she/her", aboutMe: "I enjoy meeting people." });
-  assert.deepEqual(checked, { ok: true, value: { ...base, pronouns: "she/her", aboutMe: "I enjoy meeting people.", details: {}, sharedFields: [], interests: [] } });
+  assert.deepEqual(checked, { ok: true, value: { ...base, pronouns: "she/her", aboutMe: "I enjoy meeting people.", details: {}, sharedFields: [], interests: [], discoverable: false, discoveryFields: [] } });
   const independent = validateProfileDetails({ ...base, details: { gender: { choices: ["woman"], selfDescription: "" }, penisGirth: "A self-described detail" } });
   assert.ok(independent.ok);
   assert.equal(independent.value.details.penisGirth, "A self-described detail");
@@ -42,7 +42,7 @@ test("interest role and experience remain contextual while guidance is a separat
     { interestId: "watersports", role: "giving", experience: "curious", guide: false, shared: false },
   ] });
   assert.ok(selected.ok);
-  assert.deepEqual(selected.value.interests[0], { interestId: "social_meetups", role: null, experience: null, guide: true, shared: true });
+  assert.deepEqual(selected.value.interests[0], { interestId: "social_meetups", role: null, experience: null, guide: true, shared: true, discovery: false });
   assert.equal(selected.value.interests[1].guide, false, "Enjoy it does not volunteer the member to guide anyone");
   assert.equal(selected.value.interests[2].shared, false);
   assert.equal(selected.value.details.gender, undefined);
@@ -52,7 +52,7 @@ test("interest role and experience remain contextual while guidance is a separat
     [{ interestId: "social_meetups", role: "giving" }], [{ interestId: "bdsm", role: "receiving" }],
     [{ interestId: "watersports", role: "dominant" }], [{ interestId: "role_play", role: "switch" }],
     [{ interestId: "unknown" }], [{ interestId: "bdsm", experience: "expert" }],
-    [{ interestId: "bdsm", guide: "yes" }], [{ interestId: "bdsm", discovery: true }],
+    [{ interestId: "bdsm", guide: "yes" }], [{ interestId: "bdsm", discovery: "yes" }],
     [{ interestId: "bdsm" }, { interestId: "bdsm" }],
   ]) assert.equal(validateProfileDetails({ ...base, interests }).ok, false);
   assert.equal(INTEREST_CATALOG.length, 4);
@@ -66,15 +66,17 @@ test("native form parsing preserves multiline limits and rejects malformed discl
   form.set("sharedFields", JSON.stringify(["aboutMe"]));
   form.set("interests", "[]");
   form.set("memberId", "someone-else");
-  form.set("discoveryFields", '["aboutMe"]');
+  form.set("discoverable", "false");
+  form.set("discoveryFields", "[]");
   const transported = await new Request("http://localhost/synthetic", { method: "POST", body: form }).formData();
   const parsed = readProfileDetailsForm(transported);
   assert.ok(parsed.ok);
   assert.equal(parsed.value.aboutMe, aboutMe);
   assert.equal(parsed.value.details.anatomy, "Plain\ntext");
   assert.equal("memberId" in parsed.value, false);
-  assert.equal("discoveryFields" in parsed.value, false);
-  assert.deepEqual(Object.keys(parsed.value).sort(), ["aboutMe", "details", "generalArea", "hereFor", "howToStart", "interests", "pronouns", "sharedFields"]);
+  assert.equal(parsed.value.discoverable, false);
+  assert.deepEqual(parsed.value.discoveryFields, []);
+  assert.deepEqual(Object.keys(parsed.value).sort(), ["aboutMe", "details", "discoverable", "discoveryFields", "generalArea", "hereFor", "howToStart", "interests", "pronouns", "sharedFields"]);
   form.set("details", "not JSON");
   assert.equal(readProfileDetailsForm(form).ok, false);
   form.delete("details");

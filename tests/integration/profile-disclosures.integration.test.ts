@@ -88,8 +88,8 @@ test("profile disclosures filter private values in SQL and preserve independent 
     });
     await suite.test("social interest, experience and guidance are one disclosure without exposing a private interest or identity", async () => {
       await save({ details: { gender: { choices: ["non_binary"], selfDescription: "Private identity nuance" }, anatomy: "Private anatomy value", penisGirth: "Private girth descriptor" }, interests: [
-        { interestId: "social_meetups", role: null, experience: "enjoy", guide: true, shared: true },
-        { interestId: "bdsm", role: "submissive", experience: "curious", guide: false, shared: false },
+        { interestId: "social_meetups", role: null, experience: "enjoy", guide: true, shared: true, discovery: false },
+        { interestId: "bdsm", role: "submissive", experience: "curious", guide: false, shared: false, discovery: false },
       ] });
       captured.length = 0;
       const viewer = await repository.getViewerProfile(ben.id, alice.id); assert.ok(viewer);
@@ -102,7 +102,7 @@ test("profile disclosures filter private values in SQL and preserve independent 
       assert.equal((await repository.getViewerProfile(ben.id, alice.id))?.interests[0].experience, "enjoy");
     });
     await suite.test("watersports role stays private with its interest, then shares and revokes together on the same profile ID", async () => {
-      await save({ interests: [...current.interests, { interestId: "watersports", role: "giving", experience: "curious", guide: false, shared: false }] });
+      await save({ interests: [...current.interests, { interestId: "watersports", role: "giving", experience: "curious", guide: false, shared: false, discovery: false }] });
       captured.length = 0;
       await repository.getViewerProfile(ben.id, alice.id);
       assert.equal(JSON.stringify(captured).includes("watersports"), false); assert.equal(JSON.stringify(captured).includes("giving"), false);
@@ -153,9 +153,9 @@ test("profile disclosures filter private values in SQL and preserve independent 
     await suite.test("concurrent complete saves never combine one tab's private values with another tab's sharing flags", async () => {
       const previous = current;
       const first: ProfileDetailsFields = { ...previous, aboutMe: "Shared value from first tab", details: { anatomy: "Private first-tab detail" }, sharedFields: ["aboutMe"],
-        interests: [{ interestId: "social_meetups", role: null, experience: "enjoy", guide: false, shared: true }] };
+        interests: [{ interestId: "social_meetups", role: null, experience: "enjoy", guide: false, shared: true, discovery: false }] };
       const second: ProfileDetailsFields = { ...previous, aboutMe: "Private value from second tab", details: { anatomy: "Shared second-tab detail" }, sharedFields: ["anatomy"],
-        interests: [{ interestId: "watersports", role: "giving", experience: null, guide: false, shared: true }] };
+        interests: [{ interestId: "watersports", role: "giving", experience: null, guide: false, shared: true, discovery: false }] };
       const saves = await Promise.all([repository.updateOwnProfileDetails(alice.id, first), repository.updateOwnProfileDetails(alice.id, second)]);
       assert.ok(saves.every(Boolean));
       const final = await repository.getOwnProfileDetails(alice.id); assert.ok(final);
@@ -200,7 +200,7 @@ test("profile disclosures filter private values in SQL and preserve independent 
       }
       assert.deepEqual(await repository.getOwnProfileDetails(alice.id), snapshot);
     });
-    await suite.test("database limits and discovery-off constraints apply to every detail and interest", async () => {
+    await suite.test("database limits and search-consent constraints apply to every detail and interest", async () => {
       for (const sharedFields of [["unknown"], ["aboutMe", "aboutMe"]]) await assert.rejects(prisma.memberProfile.update({ where: { id: alice.id }, data: { sharedFields } }));
       await assert.rejects(prisma.memberProfile.update({ where: { id: alice.id }, data: { discoveryFields: ["aboutMe"] } }));
       for (const data of [

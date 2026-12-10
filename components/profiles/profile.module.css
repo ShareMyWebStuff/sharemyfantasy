@@ -44,6 +44,8 @@
 .visibility label { font-size: 0.8125rem; font-weight: 600; line-height: 1.6; }
 .select { width: 100%; min-height: 2.75rem; border: 1px solid var(--input); border-radius: 0.5rem; background: var(--background); padding: 0.6rem 0.7rem; color: var(--foreground); font: inherit; font-size: 1rem; }
 .visibility .select { max-width: 23rem; }
+.discoverListing { border: 1px solid var(--border); border-radius: 0.75rem; padding: 1.25rem; background: var(--background); }
+.discoveryConsent { margin-top: 0.75rem; border-left: 2px solid var(--border); padding-left: 0.85rem; }
 .select:focus-visible, .disclosure > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
 .disclosure { min-width: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }
 .disclosure > summary { width: fit-content; max-width: 100%; border-radius: 0.2rem; font-size: 1.25rem; font-weight: 600; line-height: 1.6; cursor: pointer; }

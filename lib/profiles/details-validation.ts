@@ -1,14 +1,14 @@
 import { validateProfile, type ProfileFields, type ProfileErrors } from "./validation";
 import {
-  PROFILE_DETAILS, INTEREST_CATALOG, INTEREST_EXPERIENCES, SELF_DESCRIPTION_LIMIT, hasDetailValue,
+  PROFILE_DETAILS, INTEREST_CATALOG, INTEREST_EXPERIENCES, SELF_DESCRIPTION_LIMIT, DISCOVERY_FIELD_KEYS, hasDetailValue,
   type AdditionalDetails, type ProfileDetailKey, type ProfileInterest, type InterestRole, type InterestExperience,
 } from "./catalog";
 
 export type ProfileDetailsFields = ProfileFields & {
-  details: AdditionalDetails; sharedFields: ProfileDetailKey[]; interests: ProfileInterest[];
+  details: AdditionalDetails; sharedFields: ProfileDetailKey[]; interests: ProfileInterest[]; discoverable: boolean; discoveryFields: ProfileDetailKey[];
 };
-export type ProfileDetailsErrors = ProfileErrors & Partial<Record<ProfileDetailKey | "details" | "sharedFields" | "interests", string>>;
-type Input = { [Key in keyof ProfileFields]: unknown } & { details?: unknown; sharedFields?: unknown; interests?: unknown };
+export type ProfileDetailsErrors = ProfileErrors & Partial<Record<ProfileDetailKey | "details" | "sharedFields" | "interests" | "discoverable" | "discoveryFields", string>>;
+type Input = { [Key in keyof ProfileFields]: unknown } & { details?: unknown; sharedFields?: unknown; interests?: unknown; discoverable?: unknown; discoveryFields?: unknown };
 type Result = { ok: true; value: ProfileDetailsFields } | { ok: false; errors: ProfileDetailsErrors };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -61,21 +61,28 @@ export function validateProfileDetails(input: Input): Result {
     sharedFields = [...new Set(rawShared)] as ProfileDetailKey[];
     sharedFields = sharedFields.filter((key) => hasDetailValue(key in base ? base[key as keyof ProfileFields] : details[key as keyof AdditionalDetails]));
   }
+  if (input.discoverable !== undefined && typeof input.discoverable !== "boolean") errors.discoverable = "Choose whether to appear in Discover.";
+  const discoverable = input.discoverable === true;
+  const rawDiscovery = input.discoveryFields ?? [];
+  let discoveryFields: ProfileDetailKey[] = [];
+  if (!Array.isArray(rawDiscovery) || rawDiscovery.some((key) => typeof key !== "string" || !DISCOVERY_FIELD_KEYS.some((field) => field === key))) errors.discoveryFields = "Choose search permission only for supported profile details.";
+  else if (discoverable) discoveryFields = [...new Set(rawDiscovery)].filter((key) => sharedFields.includes(key as ProfileDetailKey)) as ProfileDetailKey[];
   const rawInterests = input.interests ?? [];
   const interests: ProfileInterest[] = [];
   if (!Array.isArray(rawInterests) || rawInterests.length > INTEREST_CATALOG.length) errors.interests = "Choose from the available interests.";
   else for (const raw of rawInterests) {
-    if (!record(raw) || Object.keys(raw).some((key) => !["interestId", "role", "experience", "guide", "shared"].includes(key))) { errors.interests = "Check each interest and its choices."; continue; }
+    if (!record(raw) || Object.keys(raw).some((key) => !["interestId", "role", "experience", "guide", "shared", "discovery"].includes(key))) { errors.interests = "Check each interest and its choices."; continue; }
     const interest = INTEREST_CATALOG.find(({ id }) => id === raw.interestId);
     if (!interest || interests.some(({ interestId }) => interestId === interest.id)) { errors.interests = "Choose each available interest once."; continue; }
     const role = raw.role === "" || raw.role === undefined ? null : raw.role;
     const experience = raw.experience === "" || raw.experience === undefined ? null : raw.experience;
     if (role !== null && !interest.roles.some(({ value }) => value === role)) { errors.interests = "Choose a role that belongs to its interest, or leave it blank."; continue; }
     if (experience !== null && !INTEREST_EXPERIENCES.some(({ value }) => value === experience)) { errors.interests = "Choose Curious about it, Enjoy it, or leave experience blank."; continue; }
-    if ((raw.guide !== undefined && typeof raw.guide !== "boolean") || (raw.shared !== undefined && typeof raw.shared !== "boolean")) { errors.interests = "Check the guidance and visibility choices for each interest."; continue; }
-    interests.push({ interestId: interest.id, role: role as InterestRole | null, experience: experience as InterestExperience | null, guide: raw.guide === true, shared: raw.shared === true });
+    if ((raw.guide !== undefined && typeof raw.guide !== "boolean") || (raw.shared !== undefined && typeof raw.shared !== "boolean") || (raw.discovery !== undefined && typeof raw.discovery !== "boolean")) { errors.interests = "Check the guidance, visibility and search choices for each interest."; continue; }
+    interests.push({ interestId: interest.id, role: role as InterestRole | null, experience: experience as InterestExperience | null, guide: raw.guide === true, shared: raw.shared === true,
+      discovery: discoverable && raw.shared === true && raw.discovery === true });
   }
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { ...base, details, sharedFields, interests } };
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { ...base, details, sharedFields, interests, discoverable, discoveryFields } };
 }
 
 export function readProfileDetailsForm(formData: FormData): Result {
@@ -88,7 +95,7 @@ export function readProfileDetailsForm(formData: FormData): Result {
     return validateProfileDetails({
       aboutMe: formData.get("aboutMe"), generalArea: formData.get("generalArea"), pronouns: formData.get("pronouns"),
       hereFor: formData.getAll("hereFor"), howToStart: formData.getAll("howToStart"),
-      details: json("details"), sharedFields: json("sharedFields"), interests: json("interests"),
+      details: json("details"), sharedFields: json("sharedFields"), interests: json("interests"), discoverable: json("discoverable"), discoveryFields: json("discoveryFields"),
     });
   } catch { return { ok: false, errors: { form: "Reload the profile editor and check your details before saving." } }; }
 }

@@ -29,7 +29,7 @@ The initial catalogue uses stable identifiers and labels:
 
 For each selected interest, experience may be **Curious about it**, **Enjoy it**, or left unspecified. **Happy to guide someone new** is a separate optional choice, never enabled automatically by Enjoy it. The interest, role, experience and guidance choice are disclosed together; a private interest cannot leak a role such as Giving on its own. Removing and later reselecting an interest starts it private again.
 
-Discovery is separate from visibility and remains disabled for every field and interest. There is no discovery checkbox, member directory, partner filter or matching algorithm in this release. Displaying a detail does not give permission to search by it.
+Discovery is separate from visibility and starts off. SMF-006 adds an explicit Appear in Discover choice and Let members find me by this controls for supported shared details and interests. Displaying a detail does not give permission to search by it. See [Discover people](discovery.md) for consent, matching and revocation; partner filters and a matching algorithm remain separate work.
 
 ## Viewer privacy and photos
 
@@ -46,6 +46,8 @@ Viewing a profile does not start a conversation or grant messaging permission. M
 ## Migration and Windows PowerShell walkthrough
 
 The additive `20261210010000_profile_disclosures` migration preserves all existing profile values and other records. It adds empty `sharedFields` and `discoveryFields` arrays to `MemberProfile`, plus `ProfileDetail` and `ProfileInterest` tables. Earlier optional values therefore remain Only me, and new tables start empty. Constraints allow only known field/interest identifiers and contextual roles and keep discovery disabled.
+
+The later `20261210020000_member_discovery` migration keeps that migration intact, adds listing consent defaulting to false and replaces the disabled checks with explicit sharing/search permission constraints. Existing shared profiles remain absent from Discover until their owners opt in.
 
 With Docker Desktop and the existing root `.env` configured, run from the repository root:
 

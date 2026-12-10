@@ -26,8 +26,8 @@ function profileDTO(row: { aboutMe: string; generalArea: string; pronouns: strin
   };
 }
 const ownDetailsSelect = {
-  ...ownProfileSelect, sharedFields: true, detailValues: { select: { field: true, value: true } },
-  profileInterests: { orderBy: { interestId: "asc" }, select: { interestId: true, role: true, experience: true, guide: true, shared: true } },
+  ...ownProfileSelect, sharedFields: true, discoverable: true, discoveryFields: true, detailValues: { select: { field: true, value: true } },
+  profileInterests: { orderBy: { interestId: "asc" }, select: { interestId: true, role: true, experience: true, guide: true, shared: true, discovery: true } },
 } satisfies Prisma.MemberProfileSelect;
 type Database = PrismaClient | Prisma.TransactionClient;
 
@@ -59,12 +59,18 @@ export function createProfileRepository(prisma?: PrismaClient) {
     if (!checked.ok) return null;
     const fields = checked.value;
     try {
-      const row = await database().memberProfile.update({
-        where: { id: memberId, user: activeUser },
-        // Explicit fields prevent an unexpected payload from changing public
-        // identity, ownership, login details or any related private records.
-        data: { aboutMe: fields.aboutMe, generalArea: fields.generalArea, pronouns: fields.pronouns, hereFor: fields.hereFor, howToStart: fields.howToStart },
-        select: ownProfileSelect,
+      const row = await database().$transaction(async (tx) => {
+        const saved = await tx.memberProfile.update({
+          where: { id: memberId, user: activeUser },
+          // Legacy callers retain their narrow API and cannot replace consent.
+          data: { aboutMe: fields.aboutMe, generalArea: fields.generalArea, pronouns: fields.pronouns, hereFor: fields.hereFor, howToStart: fields.howToStart },
+          select: ownProfileSelect,
+        });
+        // Clearing one of the legacy searchable values is still revocation;
+        // filling it again later must not resurrect its old search permission.
+        if (!fields.hereFor.length) await tx.$executeRaw`UPDATE "member_profile" SET "discoveryFields" = array_remove("discoveryFields", 'hereFor') WHERE "id" = ${memberId}`;
+        if (!fields.howToStart.length) await tx.$executeRaw`UPDATE "member_profile" SET "discoveryFields" = array_remove("discoveryFields", 'howToStart') WHERE "id" = ${memberId}`;
+        return saved;
       });
       return profileDTO(row);
     } catch (error) {
@@ -77,9 +83,9 @@ export function createProfileRepository(prisma?: PrismaClient) {
     if (!row) return null;
     const additional: AdditionalDetails = {};
     for (const detail of row.detailValues) Object.assign(additional, { [detail.field as NewDetailKey]: detail.value });
-    return { ...profileDTO(row), details: additional, sharedFields: row.sharedFields as ProfileDetailKey[],
+    return { ...profileDTO(row), details: additional, sharedFields: row.sharedFields as ProfileDetailKey[], discoverable: row.discoverable, discoveryFields: row.discoveryFields as ProfileDetailKey[],
       interests: row.profileInterests.map((interest) => ({ interestId: interest.interestId as ProfileInterest["interestId"], role: interest.role as ProfileInterest["role"],
-        experience: interest.experience as ProfileInterest["experience"], guide: interest.guide, shared: interest.shared })) };
+        experience: interest.experience as ProfileInterest["experience"], guide: interest.guide, shared: interest.shared, discovery: interest.discovery })) };
   }
   async function getOwnProfileDetails(memberId: string): Promise<OwnProfileDetails | null> {
     if (!validMemberId(memberId)) return null;
@@ -100,7 +106,7 @@ export function createProfileRepository(prisma?: PrismaClient) {
         if (!owner.length) return null;
         await tx.memberProfile.update({ where: { id: memberId, user: activeUser }, data: {
           aboutMe: fields.aboutMe, generalArea: fields.generalArea, pronouns: fields.pronouns, hereFor: fields.hereFor, howToStart: fields.howToStart,
-          sharedFields: fields.sharedFields, discoveryFields: [],
+          sharedFields: fields.sharedFields, discoverable: fields.discoverable, discoveryFields: fields.discoveryFields,
         } });
         await tx.profileDetail.deleteMany({ where: { memberId } });
         const values = Object.entries(fields.details).filter((entry) => hasDetailValue(entry[1])).map(([field, value]) => ({ memberId, field, value: value as Prisma.InputJsonValue }));
@@ -108,7 +114,7 @@ export function createProfileRepository(prisma?: PrismaClient) {
         await tx.profileInterest.deleteMany({ where: { memberId } });
         if (fields.interests.length) await tx.profileInterest.createMany({ data: fields.interests.map((interest) => ({
           memberId, interestId: interest.interestId, role: interest.role, experience: interest.experience,
-          guide: interest.guide, shared: interest.shared, discovery: false,
+          guide: interest.guide, shared: interest.shared, discovery: interest.discovery,
         })) });
         return details(tx, memberId);
       });

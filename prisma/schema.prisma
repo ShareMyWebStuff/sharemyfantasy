@@ -105,6 +105,7 @@ model MemberProfile {
   howToStart           String[]                    @default([])
   sharedFields         String[]                    @default([])
   discoveryFields      String[]                    @default([])
+  discoverable         Boolean                     @default(false)
   detailValues         ProfileDetail[]
   profileInterests     ProfileInterest[]
   mainPhotoId          String?                     @unique
@@ -129,6 +130,7 @@ model MemberProfile {
   // case-insensitive uniqueness invariant for every database writer.
   // Optional details default to private; dedicated viewer queries enforce sharing.
   // publicMemberSelect remains limited to id/username.
+  @@index([discoverable, usernameKey, id])
   @@map("member_profile")
 }
 

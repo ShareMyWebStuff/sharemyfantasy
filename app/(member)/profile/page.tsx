@@ -42,6 +42,7 @@ async function ProfileContent({ searchParams }: { searchParams: Promise<{ saved?
         <section aria-labelledby="profile-details-heading" className={styles.details}>
           <h2 id="profile-details-heading" className={styles.detailsLabel}>Profile details</h2>
           <p className={styles.privacy}>{hasSharedDetails ? "Details marked Shown on member profile can be seen by eligible members who can reach your profile. Everything marked Only me stays private." : "All your profile details are currently Only me."} Photo audiences are separate.</p>
+          <p className={styles.privacy}>{details.discoverable ? "You appear in Discover. Only the details and interests you explicitly allow can be used in filters or ranking." : "You do not appear in Discover. You can still use Discover without listing yourself."}</p>
           {!hasDetails ? <p className={styles.intro}>Tell people a little about yourself and how you like to get to know someone. Every detail is optional.</p> : null}
           <OwnerProfileDetails profile={details} />
           <div className={styles.actions}>

@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { ABOUT_ME_LIMIT, GENERAL_AREA_LIMIT, PRONOUNS_LIMIT, HERE_FOR_LIMIT, HOW_TO_START_LIMIT, HERE_FOR_OPTIONS, HOW_TO_START_OPTIONS, type ProfileFields } from "@/lib/profiles/validation";
 import { DetailVisibility, ProfileOptionalSections, type ProfileEditorDetails } from "./profile-optional-sections";
 import type { ProfileDetailKey } from "@/lib/profiles/catalog";
+import { DetailDiscovery } from "./detail-discovery";
+import { pruneDiscoveryConsent } from "./discovery-consent";
 import styles from "./profile.module.css";
 
 export function ProfileEditor({ username, initialDetails }: { username: string; initialDetails: ProfileEditorDetails }) {
@@ -20,19 +22,23 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
   }, {});
   const errors: Record<string, string | undefined> | undefined = feedbackVisible ? state.errors : undefined;
   const sharedFieldsChange = (sharedFields: ProfileDetailKey[]) => {
-    setDetails((current) => ({ ...current, sharedFields }));
+    setDetails((current) => pruneDiscoveryConsent({ ...current, sharedFields }));
+    setFeedbackVisible(false);
+  };
+  const discoveryFieldsChange = (discoveryFields: ProfileDetailKey[]) => {
+    setDetails((current) => pruneDiscoveryConsent({ ...current, discoveryFields }));
     setFeedbackVisible(false);
   };
   const textChange = (field: "aboutMe" | "generalArea" | "pronouns", value: string) => {
-    setDetails((current) => ({ ...current, [field]: value }));
+    setDetails((current) => pruneDiscoveryConsent({ ...current, [field]: value }));
     setFeedbackVisible(false);
   };
   const toggleHereFor = (value: ProfileFields["hereFor"][number]) => {
-    setDetails((current) => ({ ...current, hereFor: current.hereFor.includes(value) ? current.hereFor.filter((item) => item !== value) : [...current.hereFor, value] }));
+    setDetails((current) => pruneDiscoveryConsent({ ...current, hereFor: current.hereFor.includes(value) ? current.hereFor.filter((item) => item !== value) : [...current.hereFor, value] }));
     setFeedbackVisible(false);
   };
   const toggleHowToStart = (value: ProfileFields["howToStart"][number]) => {
-    setDetails((current) => ({ ...current, howToStart: current.howToStart.includes(value) ? current.howToStart.filter((item) => item !== value) : [...current.howToStart, value] }));
+    setDetails((current) => pruneDiscoveryConsent({ ...current, howToStart: current.howToStart.includes(value) ? current.howToStart.filter((item) => item !== value) : [...current.howToStart, value] }));
     setFeedbackVisible(false);
   };
 
@@ -41,6 +47,8 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
       <input type="hidden" name="details" value={JSON.stringify(details.details)} />
       <input type="hidden" name="sharedFields" value={JSON.stringify(details.sharedFields)} />
       <input type="hidden" name="interests" value={JSON.stringify(details.interests)} />
+      <input type="hidden" name="discoverable" value={JSON.stringify(details.discoverable)} />
+      <input type="hidden" name="discoveryFields" value={JSON.stringify(details.discoveryFields)} />
       <div className={styles.field}>
         <label htmlFor="profile-username" className={styles.fieldLabel}>Public username</label>
         <p id="username-readonly-help" className={styles.help}>The username you chose when you joined.</p>
@@ -49,9 +57,17 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
       <div className="border-t border-border pt-6">
         <h2 className={styles.detailsLabel}>Profile details</h2>
         <p className={styles.privacy}>Every detail starts as Only me. Choose Show on my member profile beside a detail to share it with eligible members who can reach your profile.</p>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">Every detail is optional and describes you. Profile visibility does not change photo audiences or permission to message you. Discovery is off in this release.</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">Every detail is optional and describes you. Profile visibility, Discover permissions and photo audiences are separate. None grants permission to message you.</p>
         {errors?.sharedFields ? <p role="alert" className={styles.error}>{errors.sharedFields}</p> : null}
       </div>
+      <section aria-labelledby="discover-consent-heading" className={styles.discoverListing}>
+        <h2 id="discover-consent-heading" className={styles.detailsLabel}>Discover</h2>
+        <p id="discover-consent-help" className="mt-3 text-sm leading-7">Eligible members can find your username in Discover. You choose which profile details they can search by.</p>
+        <label className={`${styles.checkboxLabel} mt-3`}><input id="profile-discoverable" type="checkbox" checked={details.discoverable} disabled={pending} aria-describedby="discover-consent-help discover-consent-note" onChange={(event) => { setDetails((current) => pruneDiscoveryConsent({ ...current, discoverable: event.target.checked })); setFeedbackVisible(false); }} /><span>Appear in Discover</span></label>
+        <p id="discover-consent-note" className={styles.help}>You can use Discover without listing yourself. Turning this off clears every search permission; turning it on again does not restore them. Your profile visibility and photo audiences stay unchanged.</p>
+        {details.discoverable ? <p className={`${styles.help} mt-3`}>Choose Let members find me by this beside each supported, nonempty shared detail or interest you want to allow. Unchecked details are excluded from filtering and ranking.</p> : null}
+        {errors?.discoverable || errors?.discoveryFields ? <p role="alert" className={styles.error}>{errors.discoverable || errors.discoveryFields}</p> : null}
+      </section>
       <div className={styles.field}>
         <label htmlFor="profile-about-me" className={styles.fieldLabel}>About me <span className={styles.optional}>Optional</span></label>
         <p id="about-me-help" className={styles.help}>What would you like someone to know before they say hello?</p>
@@ -86,6 +102,7 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
         </div>
         <p id="here-for-error" className={styles.error}>{errors?.hereFor}</p>
         <DetailVisibility fieldKey="hereFor" label="What I'm here for" sharedFields={details.sharedFields} disabled={pending} onChange={sharedFieldsChange} />
+        <DetailDiscovery fieldKey="hereFor" label="What I'm here for" value={details.hereFor} shared={details.sharedFields.includes("hereFor")} discoverable={details.discoverable} discoveryFields={details.discoveryFields} disabled={pending} onChange={discoveryFieldsChange} />
       </fieldset>
       <fieldset className={styles.fieldset} disabled={pending} aria-invalid={Boolean(errors?.howToStart)} aria-describedby="how-to-start-help how-to-start-error">
         <legend className={styles.legend}>How I like to start</legend>
@@ -98,8 +115,9 @@ export function ProfileEditor({ username, initialDetails }: { username: string; 
         </div>
         <p id="how-to-start-error" className={styles.error}>{errors?.howToStart}</p>
         <DetailVisibility fieldKey="howToStart" label="How I like to start" sharedFields={details.sharedFields} disabled={pending} onChange={sharedFieldsChange} />
+        <DetailDiscovery fieldKey="howToStart" label="How I like to start" value={details.howToStart} shared={details.sharedFields.includes("howToStart")} discoverable={details.discoverable} discoveryFields={details.discoveryFields} disabled={pending} onChange={discoveryFieldsChange} />
       </fieldset>
-      <ProfileOptionalSections value={details} disabled={pending} errors={errors} onChange={(value) => { setDetails(value); setFeedbackVisible(false); }} />
+      <ProfileOptionalSections value={details} disabled={pending} errors={errors} onChange={(value) => { setDetails(pruneDiscoveryConsent(value)); setFeedbackVisible(false); }} />
       <div aria-live="polite" aria-atomic="true">
         {errors?.form ? <p role="alert" className={styles.error}>{errors.form}</p> : errors && Object.values(errors).some(Boolean) ? <p role="alert" className={styles.error}>Check the highlighted profile details and try again.</p> : null}
       </div>

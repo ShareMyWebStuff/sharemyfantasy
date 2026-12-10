@@ -325,17 +325,18 @@ Verified for this change: **88 unit tests and 55 PostgreSQL integration checks p
 
 ## Member navigation and dashboard
 
-The member pages use one shared navbar: the brand opens `/dashboard`, followed by **Dashboard**, **Messages**, **Chat rooms**, and an initials avatar with **My profile**. At phone widths the brand/profile occupy the first row and all three main links remain visible on a second row. Invitation pages highlight Dashboard as their current section. Public, sign-in, onboarding, business and Admin pages retain their separate site header.
+The member pages use one shared navbar: the brand opens `/dashboard`, followed by **Dashboard**, **Discover**, **Messages**, **Chat rooms**, and an initials avatar with **My profile**. At phone widths the brand/profile occupy the first row and all four main links remain visible on a second row. Invitation pages highlight Dashboard as their current section. Public, sign-in, onboarding, business and Admin pages retain their separate site header.
 
 | Route | Member interface |
 | --- | --- |
 | `/dashboard` | Dashboard heading, welcome by public username, and the existing private invitation summary/actions. |
+| `/discover` | Explicit-consent member discovery with private POST filters and permitted-photo result cards. |
 | `/account` | Legacy redirect to `/dashboard`, whose normal access checks still apply. |
 | `/messages` | Messages heading only. |
 | `/chat-rooms` | Chat rooms heading only. |
 | `/profile` | Own username/initials, saved profile details and visibility, editing, sign-out, and the existing secondary business/Admin area links where available. |
 
-All four member destinations call `requireEligibleMember()` themselves. Invitation pages and server actions retain the same guard and owner-scoped data access. The shared navbar uses the public username for initials and, when permitted, the member's chosen photo; it is not an authorization boundary. No email address, Google name/photo or age-verification details become member identity. The `(member)` directory is a Next.js route group and adds no URL prefix. The navigation ticket adds no database migration.
+All member destinations call `requireEligibleMember()` themselves. Invitation pages and server actions retain the same guard and owner-scoped data access. The shared navbar uses the public username for initials and, when permitted, the member's chosen photo; it is not an authorization boundary. No email address, Google name/photo or age-verification details become member identity. The `(member)` directory is a Next.js route group and adds no URL prefix. The original navigation ticket adds no database migration; Discover has its separate additive migration below.
 
 To check locally with the existing database and Sandbox configuration, sign in normally and complete username/age onboarding. Confirm `/dashboard` is the landing page and `/account` forwards there. Visit each navbar destination; create a draft, return through Dashboard, continue editing, save, delete the final draft, and check **Create your first invitation** returns. **My profile** provides sign-out. Business sign-in with `next=/business` continues its separate application journey. Messages and chat functionality remain outside this ticket; editable profile details are described below.
 
@@ -367,11 +368,17 @@ npm run db:generate
 npm run dev
 ```
 
-Open `/profile` as an eligible member. Add details, save and refresh, then edit and cancel a change. Save a cleared field, then clear all fields and selections to check the initial state returns. Repeat with a second member to confirm their view and saves remain separate. `/profile/preview` shows only shared text and interests; `/members/[id]` enforces viewer eligibility, suspension and blocks. The additive `20261210010000_profile_disclosures` migration keeps all earlier values private and discovery disabled. Photo management is described below. Discovery, public profile URLs and partner linking remain outside this feature; messaging permissions retain their accepted-invitation requirement.
+Open `/profile` as an eligible member. Add details, save and refresh, then edit and cancel a change. Save a cleared field, then clear all fields and selections to check the initial state returns. Repeat with a second member to confirm their view and saves remain separate. `/profile/preview` shows only shared text and interests; `/members/[id]` enforces viewer eligibility, suspension and blocks. The additive `20261210010000_profile_disclosures` migration keeps all earlier values private; the later Discover migration adds separate consent as described below. Photo management is described below. Public profile URLs and partner linking remain outside this feature; messaging permissions retain their accepted-invitation requirement.
 
 Run the normal unit/integration/typecheck/lint/build commands. `npm run test:integration` includes fresh migration deployment, migration status and schema drift in a disposable database. `node scripts/check-profile-migration.mjs` separately checks a populated database upgraded from the four earlier migrations, including the new empty defaults and preservation of all existing records. These checks never migrate or reset the working database.
 
 Verified for editable profiles: **94 unit tests and 62 PostgreSQL integration checks passed**, together with fresh migration deployment/status/drift, the populated profile-upgrade preservation check, ESLint, TypeScript and the production build. Browser checks passed save/refresh/reopen, prepopulation, Cancel, field/all clearing, input limits and error-value preservation, keyboard use, desktop/320px layout, plaintext rendering, two-member forged-ID isolation, private-data exclusion from other surfaces, and an expired-after-opening editor save rejected without changing its stored content or timestamp. Browser authentication/age responses used fixtures; deployed Google/email delivery and the Didit journey still need environment verification. The working database was not migrated or reset during these checks.
+
+## Discover people
+
+`/discover` is an eligible-member search using explicit listing and per-field/interest consent. Members can search without listing themselves. Required filters narrow results; preferred filters order only permitted matches. Search selections stay in POST bodies and are not saved. Result cards contain usernames, independently permitted main photos or initials, and View profile.
+
+The additive `20261210020000_member_discovery` migration leaves existing members unlisted and their shared profile links working. See [Discover consent, matching, checks and the Alice/Ben PowerShell walkthrough](docs/discovery.md). No new environment variables are required. Photo grants and accepted-invitation messaging permissions are unchanged.
 
 ## Private profile photos
 
